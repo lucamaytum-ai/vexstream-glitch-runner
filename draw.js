@@ -28,6 +28,30 @@ function drawBackground() {
 }
 
 function drawPlayer() {
+    if (playerDead) {
+        if (deathAnimationActive) {
+            const alpha = 1 - deathAnimationElapsed / DEATH_ANIMATION_DURATION;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.shadowBlur = 6;
+            deathFragments.forEach(fragment => {
+                ctx.fillStyle = fragment.color;
+                ctx.shadowColor = fragment.color;
+                const glitchOffset = Math.random() < 0.12
+                    ? (Math.random() - 0.5) * 6
+                    : 0;
+                ctx.fillRect(
+                    fragment.x + glitchOffset,
+                    fragment.y,
+                    fragment.size,
+                    fragment.size
+                );
+            });
+            ctx.restore();
+        }
+        return;
+    }
+
     if (shieldActive) {
         ctx.save();
         ctx.fillStyle = "rgba(0, 204, 255, 0.12)";

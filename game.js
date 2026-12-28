@@ -24,6 +24,14 @@ let reloadTimer = 0;
 let fireCooldown = 0;
 let laserBeamTimer = 0;
 let specialAmmoTimer = 0;
+let deathFragments = [];
+let deathAnimationActive = false;
+let deathAnimationElapsed = 0;
+let deathAnimationLastTime = 0;
+let playerDead = false;
+
+const DEATH_ANIMATION_DURATION = 700;
+const DEATH_FRAGMENT_SIZE = 5;
 
 const player = {
     x: 0,
@@ -53,6 +61,7 @@ function showScreen(id) {
 
     if (id !== "game") {
         running = false;
+        deathAnimationActive = false;
         cancelAnimationFrame(animation);
     }
 }
@@ -77,6 +86,9 @@ function startGame() {
     spawnTimer = 0;
     orbTimer = 0;
     paused = false;
+    deathAnimationActive = false;
+    deathFragments = [];
+    playerDead = false;
 
     player.x = W / 2;
     player.y = H - CONFIG.player.bottomOffset;
@@ -131,6 +143,8 @@ function setAmmoType(typeId) {
 
 function fire() {
     if (!running || paused || ammoCount === 0 || reloadTimer > 0) return;
+
+    SFX.weapon(ammoTypeId);
 
     if (ammoTypeId === "laser") {
         laserBeamTimer = ammoType.fireInterval;
@@ -247,6 +261,7 @@ function hitObstacle(obstacle, awardPoints) {
     if (obstacle.destroyed) return;
 
     obstacle.destroyed = true;
+    SFX.obstacleDestroy();
     spawnObstacleExplosion(obstacle);
     if (obstacle.splitsOnHit) {
         const pieceSize = obstacle.size / 2;
@@ -292,10 +307,34 @@ function gameOver() {
     running = false;
     cancelAnimationFrame(animation);
 
+    playerDead = true;
+    deathAnimationElapsed = 0;
+    deathAnimationLastTime = performance.now();
+    deathFragments = [];
+    for (let y = -player.size; y < player.size; y += DEATH_FRAGMENT_SIZE) {
+        const halfWidth = ((y + player.size) / (player.size * 2)) * player.size;
+        for (let x = -halfWidth; x <= halfWidth; x += DEATH_FRAGMENT_SIZE) {
+            const centerX = x + DEATH_FRAGMENT_SIZE / 2;
+            const centerY = y + DEATH_FRAGMENT_SIZE / 2;
+            const directionX = centerX / player.size;
+            const directionY = (centerY + player.size / 2) / player.size;
+            deathFragments.push({
+                x: player.x + centerX,
+                y: player.y + centerY,
+                velocityX: directionX * (1.5 + Math.random() * 3) +
+                    (Math.random() - 0.5) * 2,
+                velocityY: directionY * (1.5 + Math.random() * 3) - 1,
+                size: DEATH_FRAGMENT_SIZE - 1,
+                color: Math.random() < 0.18
+                    ? Colors.orbColor
+                    : Colors.playerColor
+            });
+        }
+    }
+
     document.getElementById("finalScore").textContent = score;
     // Display final distance
     document.getElementById("finalDistance").textContent = distance;
-    document.getElementById("gameOver").classList.add("show");
     // Enable challenge button if beat friend
     let friendScore = 0;
     try {
@@ -311,6 +350,35 @@ function gameOver() {
         document.getElementById("challengeBtn").disabled = true;
         document.getElementById("challengeBtn").textContent = "YOU LOST";
     }
+
+    deathAnimationActive = true;
+    animation = requestAnimationFrame(deathAnimationLoop);
+}
+
+function deathAnimationLoop(time) {
+    if (!deathAnimationActive) return;
+
+    const dt = Math.min(
+        (time - deathAnimationLastTime) / CONFIG.gameplay.dtFrameScale,
+        CONFIG.gameplay.maxDt
+    );
+    deathAnimationElapsed += time - deathAnimationLastTime;
+    deathAnimationLastTime = time;
+
+    deathFragments.forEach(fragment => {
+        fragment.x += fragment.velocityX * dt;
+        fragment.y += fragment.velocityY * dt;
+        fragment.velocityY += 0.12 * dt;
+    });
+
+    draw();
+    if (deathAnimationElapsed >= DEATH_ANIMATION_DURATION) {
+        deathAnimationActive = false;
+        document.getElementById("gameOver").classList.add("show");
+        return;
+    }
+
+    animation = requestAnimationFrame(deathAnimationLoop);
 }
 
 function loop(time) {
@@ -325,7 +393,7 @@ function loop(time) {
     update(dt);
     draw();
 
-    animation = requestAnimationFrame(loop);
+    if (running) animation = requestAnimationFrame(loop);
 }
 
 function update(dt) {
