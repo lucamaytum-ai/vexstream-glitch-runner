@@ -381,14 +381,10 @@ function update(dt) {
         spawnTimer = 0;
     }
 
-    if (shieldActive) {
+    orbTimer += dt;
+    if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
+        spawnOrb();
         orbTimer = 0;
-    } else {
-        orbTimer += dt;
-        if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
-            spawnOrb();
-            orbTimer = 0;
-        }
     }
 
     obstacles.forEach(o => {
@@ -446,7 +442,7 @@ function update(dt) {
 
         const distance = Math.hypot(player.x - o.x, player.y - o.y);
 
-        if (!shieldActive && distance < player.size + o.size) {
+        if (distance < player.size + o.size) {
             o.collected = true;
             shieldActive = true;
             orbTimer = 0;
@@ -467,8 +463,7 @@ function update(dt) {
     );
     collectibles = collectibles.filter(o =>
         o.y < H + CONFIG.collision.collectibleOffscreenMargin &&
-        !o.collected &&
-        !shieldActive
+        !o.collected
     );
 
     distance += CONFIG.gameplay.distancePerFrame * Math.floor(dt);

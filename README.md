@@ -8,7 +8,7 @@ Laser ammo uses a depleting energy bar; machine gun ammo has a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
 Steer with the arrow keys or A/D, or touch and drag on the playfield.
-Additional orbs won't spawn while the shield is active.
+Orbs can spawn and be collected while the shield is active.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.
 Large red blocks appear more often and move slower. When hit, each scatters into four
