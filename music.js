@@ -4,13 +4,41 @@ const backgroundMusic = new Audio("data:audio/mpeg;base64,//vUZAAABgB0S50xgAJfBH
 backgroundMusic.loop = true;
 backgroundMusic.preload = "auto";
 backgroundMusic.volume = 0.35;
+let musicPreviewTimer = null;
 
 function setMusicVolume(value) {
     backgroundMusic.volume = Math.max(0, Math.min(100, Number(value))) / 100;
 }
 
+function stopMusicPreview() {
+    if (musicPreviewTimer !== null) {
+        clearTimeout(musicPreviewTimer);
+        musicPreviewTimer = null;
+        backgroundMusic.pause();
+    }
+}
+
+function previewBackgroundMusic() {
+    if (!document.getElementById("music").checked) return;
+    if (musicPreviewTimer === null && !backgroundMusic.paused) return;
+
+    if (musicPreviewTimer !== null) {
+        clearTimeout(musicPreviewTimer);
+        musicPreviewTimer = null;
+    }
+    startBackgroundMusic();
+    musicPreviewTimer = setTimeout(() => {
+        backgroundMusic.pause();
+        musicPreviewTimer = null;
+    }, 750);
+}
+
 function startBackgroundMusic() {
     if (!document.getElementById("music").checked) return;
+    if (musicPreviewTimer !== null) {
+        clearTimeout(musicPreviewTimer);
+        musicPreviewTimer = null;
+    }
     backgroundMusic.play().catch(() => {
         // Browsers may block playback until the user's Play click is registered.
     });

@@ -111,6 +111,9 @@ function noiseBurst(duration = 0.12, volume = 0.045, filterFrequency = 900) {
 }
 
 const SFX = {
+    preview() {
+        tone(660, 0.12, "sine", 0.04, 990);
+    },
     click() {
         tone(520, 0.055, "square", 0.025, 760);
     },

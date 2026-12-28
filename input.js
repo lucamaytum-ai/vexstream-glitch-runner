@@ -1,5 +1,8 @@
 let keys = {};
 let activeTouchPointerId = null;
+let touchJoystickOriginX = 0;
+let touchDirection = 0;
+const TOUCH_JOYSTICK_RADIUS = 60;
 
 // Give the sound toggle a small confirmation when sounds are enabled.
 document.getElementById("sound").addEventListener("change", () => {
@@ -10,6 +13,7 @@ document.getElementById("sound").addEventListener("change", () => {
 
 document.getElementById("sfxVolume").addEventListener("input", event => {
     setSfxVolume(event.target.value);
+    SFX.preview();
 });
 
 document.getElementById("music").addEventListener("change", event => {
@@ -22,6 +26,7 @@ document.getElementById("music").addEventListener("change", event => {
 
 document.getElementById("musicVolume").addEventListener("input", event => {
     setMusicVolume(event.target.value);
+    previewBackgroundMusic();
 });
 
 window.addEventListener("keydown", e => {
@@ -61,17 +66,21 @@ window.addEventListener("keyup", e => {
 
 const gameCanvas = document.getElementById("gameCanvas");
 
-function movePlayerToTouch(e) {
-    player.x = Math.max(player.size, Math.min(W - player.size, e.clientX));
-    player.velocityX = 0;
+function updateTouchJoystick(e) {
+    const displacement = e.clientX - touchJoystickOriginX;
+    touchDirection = Math.max(
+        -1,
+        Math.min(1, displacement / TOUCH_JOYSTICK_RADIUS)
+    );
 }
 
 gameCanvas.addEventListener("pointerdown", e => {
     getAudioContext();
-    if (e.pointerType === "touch") {
+    if (e.pointerType === "touch" && activeTouchPointerId === null) {
         activeTouchPointerId = e.pointerId;
+        touchJoystickOriginX = e.clientX;
+        touchDirection = 0;
         gameCanvas.setPointerCapture(e.pointerId);
-        movePlayerToTouch(e);
     }
 
     fire();
@@ -79,13 +88,14 @@ gameCanvas.addEventListener("pointerdown", e => {
 
 gameCanvas.addEventListener("pointermove", e => {
     if (e.pointerId === activeTouchPointerId) {
-        movePlayerToTouch(e);
+        updateTouchJoystick(e);
     }
 });
 
 function stopTouchMovement(e) {
     if (e.pointerId === activeTouchPointerId) {
         activeTouchPointerId = null;
+        touchDirection = 0;
     }
 }
 

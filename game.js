@@ -61,15 +61,72 @@ function showScreen(id) {
 
     if (id !== "game") {
         running = false;
+        paused = false;
         deathAnimationActive = false;
         cancelAnimationFrame(animation);
     }
 }
 
+let settingsReturnScreen = "menu";
+
+function openSettings(returnScreen) {
+    settingsReturnScreen = returnScreen;
+    const settings = document.getElementById("settings");
+    const isPauseMenu = returnScreen === "game";
+
+    document.getElementById("settingsTitle").textContent =
+        isPauseMenu ? "PAUSED" : "SETTINGS";
+    document.getElementById("settingsResume").hidden = !isPauseMenu;
+    document.getElementById("settingsBack").textContent =
+        isPauseMenu ? "MAIN MENU" : "BACK";
+    settings.classList.toggle("pause-overlay", isPauseMenu);
+
+    if (isPauseMenu) {
+        paused = true;
+        cancelAnimationFrame(animation);
+        backgroundMusic.pause();
+        SFX.pause();
+        document.getElementById("pauseBtn").textContent = "RESUME";
+        settings.classList.add("active");
+        return;
+    }
+
+    showScreen("settings");
+}
+
+function closeSettings() {
+    if (settingsReturnScreen !== "game") {
+        showScreen("menu");
+        return;
+    }
+
+    stopMusicPreview();
+    document.getElementById("settings").classList.remove("active", "pause-overlay");
+    paused = false;
+    SFX.resume();
+    document.getElementById("pauseBtn").textContent = "PAUSE";
+    startBackgroundMusic();
+    lastTime = performance.now();
+    animation = requestAnimationFrame(loop);
+}
+
+function settingsBack() {
+    stopMusicPreview();
+    if (settingsReturnScreen === "game") {
+        stopBackgroundMusic();
+        showScreen("menu");
+        return;
+    }
+
+    showScreen("menu");
+}
+
 function startGame() {
+    stopMusicPreview();
     SFX.start();
     startBackgroundMusic();
     showScreen("game");
+    document.getElementById("pauseBtn").textContent = "PAUSE";
 
     score = 0;
     distance = 0;
@@ -178,17 +235,12 @@ function fire() {
 function togglePause() {
     if (!running) return;
 
-    paused = !paused;
-    paused ? (SFX.pause(), backgroundMusic.pause()) : (SFX.resume(), startBackgroundMusic());
-    document.getElementById("pauseBtn").textContent =
-        paused ? "RESUME" : "PAUSE";
-
-    if (!paused) {
-        lastTime = performance.now();
-        animation = requestAnimationFrame(loop);
-    } else {
-        cancelAnimationFrame(animation);
+    if (paused) {
+        closeSettings();
+        return;
     }
+
+    openSettings("game");
 }
 
 function randomX() {
@@ -407,7 +459,8 @@ function update(dt) {
         if (specialAmmoTimer === 0) setAmmoType(DEFAULT_AMMO_TYPE);
     }
 
-    const inputDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const keyboardDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const inputDirection = keyboardDirection || touchDirection;
     const targetVelocity = inputDirection * player.speed;
     const reversing = player.velocityX * targetVelocity < 0;
     const rate = inputDirection === 0 || reversing

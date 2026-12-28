@@ -8,7 +8,10 @@ special ammo type. Laser ammo uses a depleting energy bar; machine gun ammo has
 a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
-Steer with the arrow keys or A/D, or touch and drag on the playfield.
+Audio, difficulty, and graphics settings are saved in the browser and shared
+between the settings screen and pause menu.
+Steer with the arrow keys or A/D, or touch and drag horizontally on the
+playfield to use the invisible virtual joystick.
 Special-ammo orbs can spawn while the shield is active; shield orbs do not spawn until the shield is used.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.
