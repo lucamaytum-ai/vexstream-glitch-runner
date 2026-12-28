@@ -1,13 +1,29 @@
 // VEXSTREAM SOUND SYSTEM — generated with Web Audio (no sound files needed)
 let audioContext = null;
+let masterGain = null;
+let audioVolume = 0.7;
+
+function setSfxVolume(value) {
+    audioVolume = Math.max(0, Math.min(100, Number(value))) / 100;
+    if (masterGain && audioContext) {
+        masterGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, 0.01);
+    }
+}
 
 function getAudioContext() {
     if (!document.getElementById("sound").checked) return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
 
-    if (!audioContext) audioContext = new AudioCtx();
-    if (audioContext.state === "suspended") audioContext.resume();
+    if (!audioContext) {
+        audioContext = new AudioCtx();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = audioVolume;
+        masterGain.connect(audioContext.destination);
+    }
+    if (audioContext.state === "suspended") {
+        audioContext.resume().catch(() => {});
+    }
     return audioContext;
 }
 
@@ -15,48 +31,64 @@ function tone(frequency, duration, type = "sine", volume = 0.07, endFrequency = 
     const audio = getAudioContext();
     if (!audio) return;
 
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    const now = audio.currentTime;
+    const scheduleTone = () => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const now = audio.currentTime;
 
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, now);
-    if (endFrequency !== null) {
-        oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        if (endFrequency !== null) {
+            oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+        }
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+        oscillator.start(now);
+        oscillator.stop(now + duration + 0.02);
+    };
+
+    if (audio.state === "running") {
+        scheduleTone();
+    } else {
+        audio.resume().then(scheduleTone).catch(() => {});
     }
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-    oscillator.start(now);
-    oscillator.stop(now + duration + 0.02);
 }
 
 function noiseBurst(duration = 0.12, volume = 0.045, filterFrequency = 900) {
     const audio = getAudioContext();
     if (!audio) return;
 
-    const length = Math.max(1, Math.floor(audio.sampleRate * duration));
-    const buffer = audio.createBuffer(1, length, audio.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / length);
-    }
+    const scheduleNoise = () => {
+        const length = Math.max(1, Math.floor(audio.sampleRate * duration));
+        const buffer = audio.createBuffer(1, length, audio.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+        }
 
-    const source = audio.createBufferSource();
-    const filter = audio.createBiquadFilter();
-    const gain = audio.createGain();
-    filter.type = "lowpass";
-    filter.frequency.value = filterFrequency;
-    gain.gain.value = volume;
-    source.buffer = buffer;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(audio.destination);
-    source.start();
+        const source = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const gain = audio.createGain();
+        filter.type = "lowpass";
+        filter.frequency.value = filterFrequency;
+        gain.gain.value = volume;
+        source.buffer = buffer;
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        source.start();
+    };
+
+    if (audio.state === "running") {
+        scheduleNoise();
+    } else {
+        audio.resume().then(scheduleNoise).catch(() => {});
+    }
 }
 
 const SFX = {
@@ -80,6 +112,22 @@ const SFX = {
     },
     resume() {
         tone(260, 0.08, "triangle", 0.04, 520);
+    },
+    weapon(typeId) {
+        if (typeId === "laser") {
+            tone(1180, 0.13, "sawtooth", 0.035, 520);
+            tone(760, 0.09, "square", 0.018, 980);
+        } else if (typeId === "machineGun") {
+            noiseBurst(0.035, 0.028, 1800);
+            tone(170, 0.045, "square", 0.025, 95);
+        } else {
+            noiseBurst(0.055, 0.038, 1100);
+            tone(210, 0.075, "triangle", 0.055, 70);
+        }
+    },
+    obstacleDestroy() {
+        noiseBurst(0.11, 0.065, 1400);
+        tone(280, 0.12, "square", 0.04, 72);
     },
     hit() {
         noiseBurst(0.22, 0.075, 650);

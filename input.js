@@ -5,13 +5,27 @@ let activeTouchPointerId = null;
 document.getElementById("sound").addEventListener("change", () => {
     if (document.getElementById("sound").checked) {
         tone(660, 0.12, "sine", 0.04, 990);
+    }
+});
+
+document.getElementById("sfxVolume").addEventListener("input", event => {
+    setSfxVolume(event.target.value);
+});
+
+document.getElementById("music").addEventListener("change", event => {
+    if (event.target.checked) {
         if (running && !paused) startBackgroundMusic();
     } else {
         stopBackgroundMusic();
     }
 });
 
+document.getElementById("musicVolume").addEventListener("input", event => {
+    setMusicVolume(event.target.value);
+});
+
 window.addEventListener("keydown", e => {
+    getAudioContext();
     if (["ArrowLeft", "ArrowRight", " "].includes(e.key) || e.code === "Space") {
         e.preventDefault();
     }
@@ -53,6 +67,7 @@ function movePlayerToTouch(e) {
 }
 
 gameCanvas.addEventListener("pointerdown", e => {
+    getAudioContext();
     if (e.pointerType === "touch") {
         activeTouchPointerId = e.pointerId;
         gameCanvas.setPointerCapture(e.pointerId);

@@ -187,6 +187,16 @@ label {
     align-items: center;
 }
 
+.volume-control {
+    gap: 12px;
+}
+
+.volume-control input[type="range"] {
+    width: 55%;
+    accent-color: #ff263b;
+    padding: 0;
+}
+
 select, input {
     background: #171717;
     color: white;
