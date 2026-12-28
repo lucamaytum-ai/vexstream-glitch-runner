@@ -31,10 +31,10 @@ function drawPlayer() {
     if (shieldActive) {
         ctx.save();
         ctx.fillStyle = "rgba(0, 204, 255, 0.12)";
-        ctx.strokeStyle = Colors.orbColor;
+        ctx.strokeStyle = Colors.shieldOrbColor;
         ctx.lineWidth = 3;
         ctx.shadowBlur = CONFIG.rendering.orbShadowBlur;
-        ctx.shadowColor = Colors.orbColor;
+        ctx.shadowColor = Colors.shieldOrbColor;
         ctx.beginPath();
         ctx.arc(player.x, player.y, player.size * 1.8, 0, Math.PI * 2);
         ctx.fill();
@@ -74,9 +74,13 @@ function drawObstacles() {
 
 function drawOrbs() {
     collectibles.forEach(o => {
+        const orbColor = o.type === "shield"
+            ? Colors.shieldOrbColor
+            : Colors.orbColor;
+
         ctx.shadowBlur = CONFIG.rendering.orbShadowBlur;
-        ctx.shadowColor = Colors.orbColor;
-        ctx.fillStyle = Colors.orbColor;
+        ctx.shadowColor = orbColor;
+        ctx.fillStyle = orbColor;
 
         ctx.beginPath();
         ctx.arc(o.x, o.y, o.size, 0, Math.PI * 2);

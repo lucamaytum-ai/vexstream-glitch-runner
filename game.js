@@ -211,7 +211,8 @@ function spawnOrb() {
         x: randomX(),
         y: -CONFIG.spawning.orbSize,
         size: CONFIG.spawning.orbSize,
-        speed: speed
+        speed: speed,
+        type: Math.random() < 0.5 ? "shield" : "specialAmmo"
     });
 }
 
@@ -444,14 +445,19 @@ function update(dt) {
 
         if (distance < player.size + o.size) {
             o.collected = true;
-            shieldActive = true;
             orbTimer = 0;
-            const availableTypes = Object.keys(AMMO_TYPES).filter(
-                typeId => typeId !== ammoTypeId
-            );
-            setAmmoType(availableTypes[
-                Math.floor(Math.random() * availableTypes.length)
-            ]);
+
+            if (o.type === "shield") {
+                shieldActive = true;
+            } else {
+                const availableTypes = Object.keys(AMMO_TYPES).filter(
+                    typeId => typeId !== ammoTypeId
+                );
+                setAmmoType(availableTypes[
+                    Math.floor(Math.random() * availableTypes.length)
+                ]);
+            }
+
             SFX.orb();
             score += CONFIG.gameplay.orbScore;
         }

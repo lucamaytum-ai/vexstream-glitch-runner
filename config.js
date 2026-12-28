@@ -53,6 +53,7 @@ const CONFIG = Object.freeze({
         splitObstacleColor: "#e00024",
         obstacleInner: "#090909",
         orbColor: "#55ff68",
+        shieldOrbColor: "#00d9ff",
         orbInner: "#ffffff",
         projectileColor: "#fff2a6"
     },

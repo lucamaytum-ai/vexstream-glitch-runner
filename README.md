@@ -2,9 +2,10 @@
 vexstream-glitch-runner play a fun vexstream-glitch game
 
 Hold Space or tap the playfield to fire. Ammunition reloads automatically
-when the magazine is empty. Collect a green orb to score, gain a shield that
-destroys one obstacle on impact, and switch to a different random ammo type.
-Laser ammo uses a depleting energy bar; machine gun ammo has a larger magazine.
+when the magazine is empty. Collect a cyan-blue shield orb to gain a shield that
+destroys one obstacle on impact, or a green orb to switch to a different random
+special ammo type. Laser ammo uses a depleting energy bar; machine gun ammo has
+a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
 Steer with the arrow keys or A/D, or touch and drag on the playfield.
