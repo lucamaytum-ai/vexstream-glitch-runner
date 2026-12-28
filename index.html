@@ -10,8 +10,24 @@
 
 <body>
 
+<!-- LOADING -->
+<section id="loading" class="screen active" aria-label="Loading game">
+    <div class="glitch"></div>
+    <div class="loading-content">
+        <div class="loading-logo">VEXSTREAM</div>
+        <h1>DOWNLOADING VIRUS</h1>
+        <div class="loading-caption">INITIALIZING GLITCH RUNNER</div>
+        <div id="loadingProgress" class="loading-progress" role="progressbar"
+             aria-label="Download progress" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="0">
+            <span id="loadingProgressFill"></span>
+        </div>
+        <div id="loadingPercentage" class="loading-percentage">0%</div>
+    </div>
+</section>
+
 <!-- MAIN MENU -->
-<section id="menu" class="screen active">
+<section id="menu" class="screen">
     <div class="glitch"></div>
 
     <div class="logo">VEXSTREAM</div>
@@ -83,12 +99,12 @@
     </div>
 
     <div id="ammoHud" aria-label="Ammunition">
+        <span id="ammoType"></span>
         <div id="ammoSlots" aria-hidden="true"></div>
-    </div>
-
-    <div class="game-controls">
-        <button id="leftBtn">◀</button>
-        <button id="rightBtn">▶</button>
+        <div id="ammoBar" role="meter" aria-label="Laser energy"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="ammoBarFill"></span>
+        </div>
     </div>
 
     <div id="gameOver">

@@ -24,6 +24,61 @@ body {
     display: flex;
 }
 
+#loading {
+    align-items: center;
+    justify-content: center;
+}
+
+.loading-content {
+    position: relative;
+    z-index: 1;
+    width: min(80%, 460px);
+    text-align: center;
+}
+
+.loading-logo {
+    color: #ff263b;
+    font-size: clamp(20px, 5vw, 32px);
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-shadow: 2px 0 #69000c, -2px 0 #ff0015;
+}
+
+.loading-content h1 {
+    margin: 28px 0 10px;
+    font-size: clamp(20px, 5vw, 30px);
+    letter-spacing: clamp(2px, 1vw, 5px);
+}
+
+.loading-caption {
+    margin-bottom: 16px;
+    color: #888;
+    font-size: 11px;
+    letter-spacing: 3px;
+}
+
+.loading-progress {
+    height: 18px;
+    border: 1px solid #ff263b;
+    background: #171717;
+    box-shadow: 0 0 10px #ff001555;
+}
+
+#loadingProgressFill {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #ff263b;
+    box-shadow: 0 0 10px #ff263b;
+}
+
+.loading-percentage {
+    margin-top: 10px;
+    color: #aaa;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
 #menu {
     flex-direction: column;
     align-items: center;
@@ -177,24 +232,33 @@ select, input {
 
 #ammoHud {
     position: absolute;
-    right: 110px;
-    bottom: 20px;
-    left: 110px;
+    right: 20px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 20px;
     z-index: 2;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 5px;
     pointer-events: none;
+}
+
+#ammoType {
+    color: #ff263b;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
 }
 
 #ammoSlots {
     display: flex;
     width: 100%;
-    gap: 7px;
+    gap: 3px;
 }
 
 .ammo-round {
     flex: 1;
-    height: 30px;
+    min-width: 1px;
+    height: 14px;
     border: 1px solid #ff263b;
     background: #171717;
     box-shadow: 0 0 5px #ff001533;
@@ -213,24 +277,33 @@ select, input {
     50% { opacity: .2; }
 }
 
-.game-controls {
-    position: absolute;
-    bottom: 20px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: space-between;
-    padding: 0 25px;
-    z-index: 3;
-    pointer-events: none;
+#ammoBar {
+    display: none;
+    height: 16px;
+    border: 1px solid #72f6ff;
+    background: #171717;
+    box-shadow: 0 0 7px #72f6ff55;
 }
 
-.game-controls button {
-    pointer-events: auto;
-    min-width: 75px;
-    padding: 15px;
-    opacity: .85;
-    touch-action: none;
+#ammoBarFill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #72f6ff;
+    box-shadow: 0 0 8px #72f6ff;
+    transition: width .08s linear;
+}
+
+#ammoHud.laser #ammoSlots {
+    display: none;
+}
+
+#ammoHud.laser #ammoBar {
+    display: block;
+}
+
+#ammoBar.reloading #ammoBarFill {
+    animation: ammo-reload-blink .65s ease-in-out infinite;
 }
 
 #pauseBtn {

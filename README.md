@@ -1,9 +1,12 @@
 # vexstream-glitch-runner
 vexstream-glitch-runner play a fun vexstream-glitch game
 
-Press Space or tap the playfield to fire. Ammunition reloads automatically
-when the magazine is empty. Ammo definitions are kept in `ammo-types.js`.
-Collect a rare blue orb for score and a shield that destroys one obstacle on impact.
+Hold Space or tap the playfield to fire. Ammunition reloads automatically
+when the magazine is empty. Collect a green orb to score, gain a shield that
+destroys one obstacle on impact, and switch to a different random ammo type.
+Laser ammo uses a depleting energy bar; machine gun ammo has a larger magazine.
+Ammo definitions are kept in `ammo-types.js`.
+Steer with the arrow keys or A/D, or touch and drag on the playfield.
 Additional orbs won't spawn while the shield is active.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.

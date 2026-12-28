@@ -1,38 +1,5 @@
 let keys = {};
-
-function moveLeft() {
-    if (!keys.left) SFX.move();
-    keys.left = true;
-}
-
-function moveRight() {
-    if (!keys.right) SFX.move();
-    keys.right = true;
-}
-
-function stopLeft() {
-    keys.left = false;
-}
-
-function stopRight() {
-    keys.right = false;
-}
-
-function bindControl(id, down, up) {
-    const button = document.getElementById(id);
-
-    button.addEventListener("pointerdown", e => {
-        e.preventDefault();
-        down();
-    });
-
-    button.addEventListener("pointerup", up);
-    button.addEventListener("pointerleave", up);
-    button.addEventListener("pointercancel", up);
-}
-
-bindControl("leftBtn", moveLeft, stopLeft);
-bindControl("rightBtn", moveRight, stopRight);
+let activeTouchPointerId = null;
 
 // Give the sound toggle a small confirmation when sounds are enabled.
 document.getElementById("sound").addEventListener("change", () => {
@@ -49,6 +16,10 @@ window.addEventListener("keydown", e => {
         e.preventDefault();
     }
 
+    if (e.code === "Space") {
+        keys.fire = true;
+    }
+
     if (e.code === "Space" && !e.repeat)
         fire();
 
@@ -63,6 +34,10 @@ window.addEventListener("keydown", e => {
 });
 
 window.addEventListener("keyup", e => {
+    if (e.code === "Space") {
+        keys.fire = false;
+    }
+
     if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a")
         keys.left = false;
 
@@ -70,6 +45,34 @@ window.addEventListener("keyup", e => {
         keys.right = false;
 });
 
-document.getElementById("gameCanvas").addEventListener("pointerdown", () => {
+const gameCanvas = document.getElementById("gameCanvas");
+
+function movePlayerToTouch(e) {
+    player.x = Math.max(player.size, Math.min(W - player.size, e.clientX));
+    player.velocityX = 0;
+}
+
+gameCanvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") {
+        activeTouchPointerId = e.pointerId;
+        gameCanvas.setPointerCapture(e.pointerId);
+        movePlayerToTouch(e);
+    }
+
     fire();
 });
+
+gameCanvas.addEventListener("pointermove", e => {
+    if (e.pointerId === activeTouchPointerId) {
+        movePlayerToTouch(e);
+    }
+});
+
+function stopTouchMovement(e) {
+    if (e.pointerId === activeTouchPointerId) {
+        activeTouchPointerId = null;
+    }
+}
+
+gameCanvas.addEventListener("pointerup", stopTouchMovement);
+gameCanvas.addEventListener("pointercancel", stopTouchMovement);

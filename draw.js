@@ -92,10 +92,10 @@ function drawOrbs() {
 }
 
 function drawProjectiles() {
-    ctx.fillStyle = Colors.projectileColor;
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = Colors.projectileColor;
     projectiles.forEach(projectile => {
+        ctx.fillStyle = projectile.color;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = projectile.color;
         ctx.fillRect(
             projectile.x - projectile.width / 2,
             projectile.y,

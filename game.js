@@ -17,9 +17,11 @@ let scorePopups = [];
 let lastTime = 0;
 let spawnTimer = 0;
 let orbTimer = 0;
-const ammoType = AMMO_TYPES[DEFAULT_AMMO_TYPE];
+let ammoTypeId = DEFAULT_AMMO_TYPE;
+let ammoType = AMMO_TYPES[ammoTypeId];
 let ammoCount = ammoType.capacity;
 let reloadTimer = 0;
+let fireCooldown = 0;
 
 const player = {
     x: 0,
@@ -66,9 +68,9 @@ function startGame() {
     projectiles = [];
     particles = [];
     scorePopups = [];
-    ammoCount = ammoType.capacity;
-    reloadTimer = 0;
-    updateAmmoDisplay();
+    setAmmoType(DEFAULT_AMMO_TYPE);
+    fireCooldown = 0;
+    keys.fire = false;
     speed = CONFIG.gameplay.initialSpeed;
     spawnTimer = 0;
     orbTimer = 0;
@@ -89,6 +91,13 @@ function startGame() {
 
 function updateAmmoDisplay() {
     const slots = document.getElementById("ammoSlots");
+    const hud = document.getElementById("ammoHud");
+    const label = document.getElementById("ammoType");
+    const bar = document.getElementById("ammoBarFill");
+    const isBar = ammoType.hud === "bar";
+
+    hud.classList.toggle("laser", isBar);
+    label.textContent = ammoType.label;
     if (slots.childElementCount !== ammoType.capacity) {
         slots.replaceChildren();
         for (let i = 0; i < ammoType.capacity; i++) {
@@ -100,18 +109,33 @@ function updateAmmoDisplay() {
         slot.classList.toggle("loaded", index < ammoCount);
     });
     slots.classList.toggle("reloading", reloadTimer > 0);
+    bar.style.width = `${(ammoCount / ammoType.capacity) * 100}%`;
+    bar.parentElement.setAttribute("aria-valuenow", ammoCount);
+    bar.parentElement.classList.toggle("reloading", reloadTimer > 0);
+}
+
+function setAmmoType(typeId) {
+    ammoTypeId = typeId;
+    ammoType = AMMO_TYPES[ammoTypeId];
+    ammoCount = ammoType.capacity;
+    reloadTimer = 0;
+    fireCooldown = 0;
+    updateAmmoDisplay();
 }
 
 function fire() {
-    if (!running || paused || ammoCount === 0) return;
+    if (!running || paused || ammoCount === 0 || reloadTimer > 0) return;
 
     projectiles.push({
         x: player.x,
         y: player.y - player.size,
+        speed: ammoType.projectileSpeed,
         width: ammoType.projectileWidth,
-        height: ammoType.projectileHeight
+        height: ammoType.projectileHeight,
+        color: ammoType.projectileColor
     });
     ammoCount--;
+    fireCooldown = ammoType.fireInterval;
 
     if (ammoCount === 0) {
         reloadTimer = ammoType.reloadFrames;
@@ -239,6 +263,8 @@ function hitObstacle(obstacle, awardPoints) {
 
 function gameOver() {
     if (!running) return;
+    keys.fire = false;
+
     stopBackgroundMusic();
     SFX.hit();
     setTimeout(() => SFX.gameOver(), CONFIG.audio.gameOverDelay);
@@ -296,6 +322,11 @@ function update(dt) {
         updateAmmoDisplay();
     }
 
+    fireCooldown = Math.max(0, fireCooldown - dt);
+    if (keys.fire && fireCooldown === 0 && reloadTimer === 0) {
+        fire();
+    }
+
     spawnTimer += dt;
     // Obstacles arrive more frequently, especially at higher scores.
     const spawnInterval = Math.max(
@@ -323,7 +354,7 @@ function update(dt) {
     });
 
     projectiles.forEach(projectile => {
-        projectile.y -= ammoType.projectileSpeed * dt;
+        projectile.y -= projectile.speed * dt;
         const struckObstacle = obstacles.find(o =>
             !o.destroyed &&
             projectile.x + projectile.width / 2 > o.x &&
@@ -377,6 +408,12 @@ function update(dt) {
             o.collected = true;
             shieldActive = true;
             orbTimer = 0;
+            const availableTypes = Object.keys(AMMO_TYPES).filter(
+                typeId => typeId !== ammoTypeId
+            );
+            setAmmoType(availableTypes[
+                Math.floor(Math.random() * availableTypes.length)
+            ]);
             SFX.orb();
             score += CONFIG.gameplay.orbScore;
         }
@@ -396,4 +433,34 @@ function update(dt) {
     document.getElementById("score").textContent = score;
     document.getElementById("distance").textContent = distance;
 }
+
+function startLoadingSequence() {
+    const loadingScreen = document.getElementById("loading");
+    const progressBar = document.getElementById("loadingProgress");
+    const progressFill = document.getElementById("loadingProgressFill");
+    const percentageLabel = document.getElementById("loadingPercentage");
+    const startTime = performance.now();
+    const duration = 2400;
+
+    function updateProgress(time) {
+        const progress = Math.min((time - startTime) / duration, 1);
+        const percentage = Math.round(progress * 100);
+
+        progressFill.style.width = `${percentage}%`;
+        progressBar.setAttribute("aria-valuenow", percentage);
+        percentageLabel.textContent = `${percentage}%`;
+
+        if (progress < 1) {
+            requestAnimationFrame(updateProgress);
+            return;
+        }
+
+        loadingScreen.classList.remove("active");
+        document.getElementById("menu").classList.add("active");
+    }
+
+    requestAnimationFrame(updateProgress);
+}
+
+startLoadingSequence();
 
