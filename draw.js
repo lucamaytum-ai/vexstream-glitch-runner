@@ -60,7 +60,9 @@ function drawObstacles() {
     obstacles.forEach(o => {
         ctx.shadowBlur = CONFIG.rendering.obstacleShadowBlur;
         ctx.shadowColor = Colors.shadowColor;
-        ctx.fillStyle = Colors.obstacleColor;
+        ctx.fillStyle = o.splitsOnHit
+            ? Colors.splitObstacleColor
+            : Colors.obstacleColor;
         ctx.fillRect(o.x, o.y, o.size, o.size);
 
         ctx.fillStyle = Colors.obstacleInner;

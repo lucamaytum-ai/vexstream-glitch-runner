@@ -141,8 +141,11 @@ function randomX() {
 }
 
 function spawnObstacle() {
-    const size = CONFIG.spawning.obstacleMinSize +
-        Math.random() * CONFIG.spawning.obstacleSizeRange;
+    const splitsOnHit = Math.random() < CONFIG.spawning.splitObstacleChance;
+    const size = splitsOnHit
+        ? CONFIG.spawning.splitObstacleSize
+        : CONFIG.spawning.obstacleMinSize +
+            Math.random() * CONFIG.spawning.obstacleSizeRange;
     const speedRamp = Math.min(
         score / CONFIG.spawning.obstacleSpeedRampScore,
         1
@@ -154,8 +157,10 @@ function spawnObstacle() {
         x: randomX(),
         y: -size,
         size,
+        splitsOnHit,
         speed: (speed + Math.random() *
-            CONFIG.spawning.obstacleExtraSpeedRange) * speedMultiplier
+            CONFIG.spawning.obstacleExtraSpeedRange) * speedMultiplier *
+            (splitsOnHit ? CONFIG.spawning.splitObstacleSpeedMultiplier : 1)
     });
 }
 
@@ -193,11 +198,32 @@ function spawnObstacleExplosion(obstacle) {
     }
 }
 
-function destroyObstacle(obstacle, awardPoints) {
+function hitObstacle(obstacle, awardPoints) {
     if (obstacle.destroyed) return;
 
     obstacle.destroyed = true;
     spawnObstacleExplosion(obstacle);
+    if (obstacle.splitsOnHit) {
+        const pieceSize = obstacle.size / 2;
+        const centerX = obstacle.x + obstacle.size / 2;
+        const centerY = obstacle.y + obstacle.size / 2;
+        for (let i = 0; i < 4; i++) {
+            const angle = i * Math.PI / 2 +
+                (Math.random() - 0.5) * Math.PI / 2;
+            const distance = obstacle.size * (0.75 + Math.random() * 0.5);
+            obstacles.push({
+                x: Math.max(0, Math.min(
+                    W - pieceSize,
+                    centerX + Math.cos(angle) * distance - pieceSize / 2
+                )),
+                y: centerY + Math.sin(angle) * distance - pieceSize / 2,
+                size: pieceSize,
+                speed: obstacle.speed
+            });
+        }
+        return;
+    }
+
     if (awardPoints) {
         const points = Math.round(obstacle.size);
         score += points;
@@ -298,15 +324,15 @@ function update(dt) {
 
     projectiles.forEach(projectile => {
         projectile.y -= ammoType.projectileSpeed * dt;
-        const hitObstacle = obstacles.find(o =>
+        const struckObstacle = obstacles.find(o =>
             !o.destroyed &&
             projectile.x + projectile.width / 2 > o.x &&
             projectile.x - projectile.width / 2 < o.x + o.size &&
             projectile.y < o.y + o.size &&
             projectile.y + projectile.height > o.y
         );
-        if (hitObstacle) {
-            destroyObstacle(hitObstacle, true);
+        if (struckObstacle) {
+            hitObstacle(struckObstacle, true);
             projectile.hit = true;
         }
     });
@@ -335,7 +361,7 @@ function update(dt) {
         if (hit && !o.destroyed) {
             if (shieldActive) {
                 shieldActive = false;
-                destroyObstacle(o, false);
+                hitObstacle(o, false);
             } else {
                 gameOver();
             }
