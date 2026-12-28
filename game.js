@@ -462,13 +462,17 @@ function update(dt) {
     const keyboardDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     const inputDirection = keyboardDirection || touchDirection;
     const targetVelocity = inputDirection * player.speed;
-    const reversing = player.velocityX * targetVelocity < 0;
-    const rate = inputDirection === 0 || reversing
-        ? CONFIG.player.deceleration
-        : CONFIG.player.acceleration;
-    const velocityDelta = targetVelocity - player.velocityX;
-    player.velocityX += Math.sign(velocityDelta) *
-        Math.min(Math.abs(velocityDelta), rate * dt);
+    if (keyboardDirection === 0 && activeTouchPointerId !== null) {
+        player.velocityX = targetVelocity;
+    } else {
+        const reversing = player.velocityX * targetVelocity < 0;
+        const rate = inputDirection === 0 || reversing
+            ? CONFIG.player.deceleration
+            : CONFIG.player.acceleration;
+        const velocityDelta = targetVelocity - player.velocityX;
+        player.velocityX += Math.sign(velocityDelta) *
+            Math.min(Math.abs(velocityDelta), rate * dt);
+    }
 
     player.x += player.velocityX * dt;
     if (player.x < player.size || player.x > W - player.size) {
