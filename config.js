@@ -2,6 +2,8 @@ const CONFIG = Object.freeze({
     player: {
         size: 22,
         speed: 13,
+        acceleration: 1.8,
+        deceleration: 2.8,
         bottomOffset: 110
     },
     gameplay: {
@@ -25,12 +27,12 @@ const CONFIG = Object.freeze({
         obstacleSizeRange: 30,
         obstacleExtraSpeedRange: 3.2,
         obstacleInitialSpeedMultiplier: 0.65,
-        obstacleSpeedRampScore: 1800,
+        obstacleSpeedRampScore: 5000,
         orbSize: 10,
         orbSpawnInterval: 85,
         spawnIntervalBase: 90,
         spawnIntervalMinimum: 24,
-        spawnIntervalScoreFactor: 140
+        spawnIntervalScoreFactor: 50
     },
     collision: {
         obstacleOffscreenMargin: 60,

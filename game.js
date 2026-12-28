@@ -19,7 +19,8 @@ const player = {
     x: 0,
     y: 0,
     size: CONFIG.player.size,
-    speed: CONFIG.player.speed
+    speed: CONFIG.player.speed,
+    velocityX: 0
 };
 
 function resize() {
@@ -63,6 +64,7 @@ function startGame() {
 
     player.x = W / 2;
     player.y = H - CONFIG.player.bottomOffset;
+    player.velocityX = 0;
 
     document.getElementById("score").textContent = "0";
     document.getElementById("orbs").textContent = "0";
@@ -156,10 +158,21 @@ function update(dt) {
     const multiplier = CONFIG.gameplay.difficultyMultipliers[difficulty] ??
         CONFIG.gameplay.difficultyMultipliers.normal;
 
-    if (keys.left) player.x -= player.speed * dt;
-    if (keys.right) player.x += player.speed * dt;
+    const inputDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const targetVelocity = inputDirection * player.speed;
+    const reversing = player.velocityX * targetVelocity < 0;
+    const rate = inputDirection === 0 || reversing
+        ? CONFIG.player.deceleration
+        : CONFIG.player.acceleration;
+    const velocityDelta = targetVelocity - player.velocityX;
+    player.velocityX += Math.sign(velocityDelta) *
+        Math.min(Math.abs(velocityDelta), rate * dt);
 
-    player.x = Math.max(player.size, Math.min(W - player.size, player.x));
+    player.x += player.velocityX * dt;
+    if (player.x < player.size || player.x > W - player.size) {
+        player.x = Math.max(player.size, Math.min(W - player.size, player.x));
+        player.velocityX = 0;
+    }
 
     // The game gets progressively faster as your score rises.
     speed = (CONFIG.gameplay.baseSpeed +
