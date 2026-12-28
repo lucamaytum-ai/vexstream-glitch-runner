@@ -272,7 +272,24 @@ function gameOver() {
     cancelAnimationFrame(animation);
 
     document.getElementById("finalScore").textContent = score;
+    // Display final distance
+    document.getElementById("finalDistance").textContent = distance;
     document.getElementById("gameOver").classList.add("show");
+    // Enable challenge button if beat friend
+    let friendScore = 0;
+    try {
+        friendScore = parseInt(localStorage.getItem("friendScore")) || 0;
+    } catch (error) {
+        console.error("Unable to read the challenge score from local storage.", error);
+    }
+
+    if (score > friendScore) {
+        document.getElementById("challengeBtn").disabled = false;
+        document.getElementById("challengeBtn").textContent = "CHALLENGE";
+    } else {
+        document.getElementById("challengeBtn").disabled = true;
+        document.getElementById("challengeBtn").textContent = "YOU LOST";
+    }
 }
 
 function loop(time) {

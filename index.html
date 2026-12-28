@@ -110,6 +110,9 @@
     <div id="gameOver">
         <h1 style="color:#ff263b;letter-spacing:5px">SYSTEM FAILED</h1>
         <p>FINAL SCORE: <span id="finalScore">0</span></p>
+        <p>FINAL DISTANCE: <span id="finalDistance">0</span>m</p>
+        <button class="primary" onclick="shareScore()">SHARE</button>
+        <button id="challengeBtn" onclick="challengeFriend()" disabled>CHALLENGE</button>
         <button class="primary" onclick="startGame()">RETRY</button>
         <button onclick="showScreen('menu')">MAIN MENU</button>
     </div>
@@ -121,6 +124,7 @@
 <script src="draw.js"></script>
 <script src="input.js"></script>
 <script src="game.js"></script>
+<script src="share.js"></script>
 
 </body>
 </html>
