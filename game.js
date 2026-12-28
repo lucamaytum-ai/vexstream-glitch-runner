@@ -97,12 +97,19 @@ function randomX() {
 function spawnObstacle() {
     const size = CONFIG.spawning.obstacleMinSize +
         Math.random() * CONFIG.spawning.obstacleSizeRange;
+    const speedRamp = Math.min(
+        score / CONFIG.spawning.obstacleSpeedRampScore,
+        1
+    );
+    const speedMultiplier = CONFIG.spawning.obstacleInitialSpeedMultiplier +
+        (1 - CONFIG.spawning.obstacleInitialSpeedMultiplier) * speedRamp;
 
     obstacles.push({
         x: randomX(),
         y: -size,
         size,
-        speed: speed + Math.random() * CONFIG.spawning.obstacleExtraSpeedRange
+        speed: (speed + Math.random() *
+            CONFIG.spawning.obstacleExtraSpeedRange) * speedMultiplier
     });
 }
 
