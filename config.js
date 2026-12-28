@@ -1,0 +1,67 @@
+const CONFIG = Object.freeze({
+    player: {
+        size: 22,
+        speed: 6,
+        bottomOffset: 110
+    },
+    gameplay: {
+        initialSpeed: 4,
+        baseSpeed: 4.8,
+        speedScoreFactor: 650,
+        dtFrameScale: 16.67,
+        maxDt: 2,
+        scorePerFrame: 1,
+        orbScore: 100,
+        difficultyMultipliers: {
+            easy: 0.85,
+            normal: 1.25,
+            hard: 1.75,
+            nightmare: 2.2
+        }
+    },
+    spawning: {
+        edgeMargin: 30,
+        obstacleMinSize: 29,
+        obstacleSizeRange: 30,
+        obstacleExtraSpeedRange: 3.2,
+        orbSize: 10,
+        orbSpawnInterval: 85,
+        spawnIntervalBase: 48,
+        spawnIntervalMinimum: 13,
+        spawnIntervalScoreFactor: 115
+    },
+    collision: {
+        obstacleOffscreenMargin: 60,
+        collectibleOffscreenMargin: 40
+    },
+    colors: {
+        background: "#050505",
+        glowStart: "#25050b",
+        glowEnd: "#030303",
+        glitch: "rgba(255,0,30,.10)",
+        shadowColor: "#ff001e",
+        playerColor: "#ff263b",
+        obstacleColor: "#a90019",
+        obstacleInner: "#090909",
+        orbColor: "#00ccff",
+        orbInner: "#ffffff"
+    },
+    rendering: {
+        playerShadowBlur: 25,
+        obstacleShadowBlur: 15,
+        obstacleInnerInset: 5,
+        orbShadowBlur: 20,
+        orbInnerRadius: 4,
+        glowInnerRadius: 20,
+        glitchLineCount: 12,
+        glitchLineSpacing: 100,
+        glitchLineSpeed: 0.04,
+        glitchLineHeight: 2
+    },
+    audio: {
+        gameOverDelay: 180
+    }
+});
+
+const GameConfig = CONFIG;
+const Colors = CONFIG.colors;

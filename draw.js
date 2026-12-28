@@ -5,7 +5,7 @@ function drawBackground() {
 
     // Red atmospheric glow
     const glow = ctx.createRadialGradient(
-        W / 2, H / 2, 20,
+        W / 2, H / 2, CONFIG.rendering.glowInnerRadius,
         W / 2, H / 2, H
     );
 
@@ -18,16 +18,17 @@ function drawBackground() {
     if (document.getElementById("effects").checked &&
         document.getElementById("quality").value === "high") {
 
-        for (let i = 0; i < 12; i++) {
-            const y = (performance.now() * .04 + i * 100) % H;
+        for (let i = 0; i < CONFIG.rendering.glitchLineCount; i++) {
+            const y = (performance.now() * CONFIG.rendering.glitchLineSpeed +
+                i * CONFIG.rendering.glitchLineSpacing) % H;
             ctx.fillStyle = Colors.glitch;
-            ctx.fillRect(0, y, W, 2);
+            ctx.fillRect(0, y, W, CONFIG.rendering.glitchLineHeight);
         }
     }
 }
 
 function drawPlayer() {
-    ctx.shadowBlur = 25;
+    ctx.shadowBlur = CONFIG.rendering.playerShadowBlur;
     ctx.shadowColor = Colors.shadowColor;
     ctx.fillStyle = Colors.playerColor;
 
@@ -43,20 +44,21 @@ function drawPlayer() {
 
 function drawObstacles() {
     obstacles.forEach(o => {
-        ctx.shadowBlur = 15;
+        ctx.shadowBlur = CONFIG.rendering.obstacleShadowBlur;
         ctx.shadowColor = Colors.shadowColor;
         ctx.fillStyle = Colors.obstacleColor;
         ctx.fillRect(o.x, o.y, o.size, o.size);
 
         ctx.fillStyle = Colors.obstacleInner;
-        ctx.fillRect(o.x + 5, o.y + 5, o.size - 10, o.size - 10);
+        const inset = CONFIG.rendering.obstacleInnerInset;
+        ctx.fillRect(o.x + inset, o.y + inset, o.size - inset * 2, o.size - inset * 2);
         ctx.shadowBlur = 0;
     });
 }
 
 function drawOrbs() {
     collectibles.forEach(o => {
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = CONFIG.rendering.orbShadowBlur;
         ctx.shadowColor = Colors.orbColor;
         ctx.fillStyle = Colors.orbColor;
 
@@ -66,7 +68,7 @@ function drawOrbs() {
 
         ctx.fillStyle = Colors.orbInner;
         ctx.beginPath();
-        ctx.arc(o.x, o.y, 4, 0, Math.PI * 2);
+        ctx.arc(o.x, o.y, CONFIG.rendering.orbInnerRadius, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.shadowBlur = 0;

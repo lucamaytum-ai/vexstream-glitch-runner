@@ -7,7 +7,7 @@ let paused = false;
 let animation;
 let score = 0;
 let orbCount = 0;
-let speed = 4;
+let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
 let particles = [];
@@ -18,14 +18,14 @@ let orbTimer = 0;
 const player = {
     x: 0,
     y: 0,
-    size: 22,
-    speed: 6
+    size: CONFIG.player.size,
+    speed: CONFIG.player.speed
 };
 
 function resize() {
     W = canvas.width = window.innerWidth;
     H = canvas.height = window.innerHeight;
-    player.y = H - 110;
+    player.y = H - CONFIG.player.bottomOffset;
     if (!player.x) player.x = W / 2;
 }
 
@@ -56,13 +56,13 @@ function startGame() {
     obstacles = [];
     collectibles = [];
     particles = [];
-    speed = 4;
+    speed = CONFIG.gameplay.initialSpeed;
     spawnTimer = 0;
     orbTimer = 0;
     paused = false;
 
     player.x = W / 2;
-    player.y = H - 110;
+    player.y = H - CONFIG.player.bottomOffset;
 
     document.getElementById("score").textContent = "0";
     document.getElementById("orbs").textContent = "0";
@@ -90,25 +90,27 @@ function togglePause() {
 }
 
 function randomX() {
-    return 30 + Math.random() * (W - 60);
+    const margin = CONFIG.spawning.edgeMargin;
+    return margin + Math.random() * (W - margin * 2);
 }
 
 function spawnObstacle() {
-    const size = 29 + Math.random() * 30;
+    const size = CONFIG.spawning.obstacleMinSize +
+        Math.random() * CONFIG.spawning.obstacleSizeRange;
 
     obstacles.push({
         x: randomX(),
         y: -size,
         size,
-        speed: speed + Math.random() * 3.2
+        speed: speed + Math.random() * CONFIG.spawning.obstacleExtraSpeedRange
     });
 }
 
 function spawnOrb() {
     collectibles.push({
         x: randomX(),
-        y: -20,
-        size: 10,
+        y: -CONFIG.spawning.orbSize,
+        size: CONFIG.spawning.orbSize,
         speed: speed
     });
 }
@@ -118,7 +120,7 @@ function gameOver() {
     if (!running) return;
     stopBackgroundMusic();
     SFX.hit();
-    setTimeout(() => SFX.gameOver(), 180);
+    setTimeout(() => SFX.gameOver(), CONFIG.audio.gameOverDelay);
     running = false;
     cancelAnimationFrame(animation);
 
@@ -129,7 +131,10 @@ function gameOver() {
 function loop(time) {
     if (!running || paused) return;
 
-    const dt = Math.min((time - lastTime) / 16.67, 2);
+    const dt = Math.min(
+        (time - lastTime) / CONFIG.gameplay.dtFrameScale,
+        CONFIG.gameplay.maxDt
+    );
     lastTime = time;
 
     update(dt);
@@ -141,9 +146,8 @@ function loop(time) {
 function update(dt) {
     const difficulty = document.getElementById("difficulty").value;
 
-    let multiplier = difficulty === "easy" ? .85 :
-                     difficulty === "hard" ? 1.75 :
-                     difficulty === "nightmare" ? 2.2 : 1.25;
+    const multiplier = CONFIG.gameplay.difficultyMultipliers[difficulty] ??
+        CONFIG.gameplay.difficultyMultipliers.normal;
 
     if (keys.left) player.x -= player.speed * dt;
     if (keys.right) player.x += player.speed * dt;
@@ -151,19 +155,24 @@ function update(dt) {
     player.x = Math.max(player.size, Math.min(W - player.size, player.x));
 
     // The game gets progressively faster as your score rises.
-    speed = (4.8 + score / 650) * multiplier;
+    speed = (CONFIG.gameplay.baseSpeed +
+        score / CONFIG.gameplay.speedScoreFactor) * multiplier;
 
     spawnTimer += dt;
     orbTimer += dt;
 
     // Obstacles arrive more frequently, especially at higher scores.
-    const spawnInterval = Math.max(13, 48 - score / 115);
+    const spawnInterval = Math.max(
+        CONFIG.spawning.spawnIntervalMinimum,
+        CONFIG.spawning.spawnIntervalBase -
+            score / CONFIG.spawning.spawnIntervalScoreFactor
+    );
     if (spawnTimer > spawnInterval / multiplier) {
         spawnObstacle();
         spawnTimer = 0;
     }
 
-    if (orbTimer > 85) {
+    if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
         spawnOrb();
         orbTimer = 0;
     }
@@ -187,15 +196,19 @@ function update(dt) {
             o.collected = true;
             orbCount++;
             SFX.orb();
-            score += 100;
+            score += CONFIG.gameplay.orbScore;
             document.getElementById("orbs").textContent = orbCount;
         }
     });
 
-    obstacles = obstacles.filter(o => o.y < H + 60);
-    collectibles = collectibles.filter(o => o.y < H + 40 && !o.collected);
+    obstacles = obstacles.filter(o =>
+        o.y < H + CONFIG.collision.obstacleOffscreenMargin
+    );
+    collectibles = collectibles.filter(o =>
+        o.y < H + CONFIG.collision.collectibleOffscreenMargin && !o.collected
+    );
 
-    score += Math.floor(dt);
+    score += CONFIG.gameplay.scorePerFrame * Math.floor(dt);
     document.getElementById("score").textContent = score;
 }
 
