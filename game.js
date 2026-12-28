@@ -6,12 +6,14 @@ let running = false;
 let paused = false;
 let animation;
 let score = 0;
-let orbCount = 0;
+let distance = 0;
+let shieldActive = false;
 let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
 let projectiles = [];
 let particles = [];
+let scorePopups = [];
 let lastTime = 0;
 let spawnTimer = 0;
 let orbTimer = 0;
@@ -57,11 +59,13 @@ function startGame() {
     showScreen("game");
 
     score = 0;
-    orbCount = 0;
+    distance = 0;
+    shieldActive = false;
     obstacles = [];
     collectibles = [];
     projectiles = [];
     particles = [];
+    scorePopups = [];
     ammoCount = ammoType.capacity;
     reloadTimer = 0;
     updateAmmoDisplay();
@@ -75,7 +79,7 @@ function startGame() {
     player.velocityX = 0;
 
     document.getElementById("score").textContent = "0";
-    document.getElementById("orbs").textContent = "0";
+    document.getElementById("distance").textContent = "0";
     document.getElementById("gameOver").classList.remove("show");
 
     running = true;
@@ -189,6 +193,23 @@ function spawnObstacleExplosion(obstacle) {
     }
 }
 
+function destroyObstacle(obstacle, awardPoints) {
+    if (obstacle.destroyed) return;
+
+    obstacle.destroyed = true;
+    spawnObstacleExplosion(obstacle);
+    if (awardPoints) {
+        const points = Math.round(obstacle.size);
+        score += points;
+        scorePopups.push({
+            x: obstacle.x + obstacle.size / 2,
+            y: obstacle.y + obstacle.size / 2,
+            value: points,
+            life: 45,
+            maxLife: 45
+        });
+    }
+}
 
 function gameOver() {
     if (!running) return;
@@ -250,8 +271,6 @@ function update(dt) {
     }
 
     spawnTimer += dt;
-    orbTimer += dt;
-
     // Obstacles arrive more frequently, especially at higher scores.
     const spawnInterval = Math.max(
         CONFIG.spawning.spawnIntervalMinimum,
@@ -263,9 +282,14 @@ function update(dt) {
         spawnTimer = 0;
     }
 
-    if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
-        spawnOrb();
+    if (shieldActive) {
         orbTimer = 0;
+    } else {
+        orbTimer += dt;
+        if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
+            spawnOrb();
+            orbTimer = 0;
+        }
     }
 
     obstacles.forEach(o => {
@@ -282,9 +306,8 @@ function update(dt) {
             projectile.y + projectile.height > o.y
         );
         if (hitObstacle) {
-            hitObstacle.destroyed = true;
+            destroyObstacle(hitObstacle, true);
             projectile.hit = true;
-            spawnObstacleExplosion(hitObstacle);
         }
     });
 
@@ -298,12 +321,25 @@ function update(dt) {
     });
     particles = particles.filter(particle => particle.life > 0);
 
+    scorePopups.forEach(popup => {
+        popup.y -= 1.2 * dt;
+        popup.life -= dt;
+    });
+    scorePopups = scorePopups.filter(popup => popup.life > 0);
+
     obstacles.forEach(o => {
         const hit =
             Math.abs(player.x - (o.x + o.size / 2)) < player.size + o.size / 2 &&
             Math.abs(player.y - (o.y + o.size / 2)) < player.size + o.size / 2;
 
-        if (hit) gameOver();
+        if (hit && !o.destroyed) {
+            if (shieldActive) {
+                shieldActive = false;
+                destroyObstacle(o, false);
+            } else {
+                gameOver();
+            }
+        }
     });
 
     collectibles.forEach(o => {
@@ -311,23 +347,27 @@ function update(dt) {
 
         const distance = Math.hypot(player.x - o.x, player.y - o.y);
 
-        if (distance < player.size + o.size) {
+        if (!shieldActive && distance < player.size + o.size) {
             o.collected = true;
-            orbCount++;
+            shieldActive = true;
+            orbTimer = 0;
             SFX.orb();
             score += CONFIG.gameplay.orbScore;
-            document.getElementById("orbs").textContent = orbCount;
         }
     });
 
     obstacles = obstacles.filter(o =>
+        !o.destroyed &&
         o.y < H + CONFIG.collision.obstacleOffscreenMargin
     );
     collectibles = collectibles.filter(o =>
-        o.y < H + CONFIG.collision.collectibleOffscreenMargin && !o.collected
+        o.y < H + CONFIG.collision.collectibleOffscreenMargin &&
+        !o.collected &&
+        !shieldActive
     );
 
-    score += CONFIG.gameplay.scorePerFrame * Math.floor(dt);
+    distance += CONFIG.gameplay.distancePerFrame * Math.floor(dt);
     document.getElementById("score").textContent = score;
+    document.getElementById("distance").textContent = distance;
 }
 

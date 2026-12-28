@@ -28,6 +28,20 @@ function drawBackground() {
 }
 
 function drawPlayer() {
+    if (shieldActive) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 204, 255, 0.12)";
+        ctx.strokeStyle = Colors.orbColor;
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = CONFIG.rendering.orbShadowBlur;
+        ctx.shadowColor = Colors.orbColor;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.size * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
     ctx.shadowBlur = CONFIG.rendering.playerShadowBlur;
     ctx.shadowColor = Colors.shadowColor;
     ctx.fillStyle = Colors.playerColor;
@@ -107,11 +121,28 @@ function drawParticles() {
     ctx.shadowBlur = 0;
 }
 
+function drawScorePopups() {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold 18px Arial, sans-serif";
+
+    scorePopups.forEach(popup => {
+        ctx.globalAlpha = popup.life / popup.maxLife;
+        ctx.fillStyle = Colors.orbColor;
+        ctx.shadowColor = Colors.orbColor;
+        ctx.shadowBlur = 12;
+        ctx.fillText(`+${popup.value}`, popup.x, popup.y);
+    });
+
+    ctx.restore();
+}
+
 function draw() {
     drawBackground();
     drawOrbs();
     drawObstacles();
     drawProjectiles();
     drawParticles();
+    drawScorePopups();
     drawPlayer();
 }

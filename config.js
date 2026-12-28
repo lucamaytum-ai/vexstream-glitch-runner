@@ -12,7 +12,7 @@ const CONFIG = Object.freeze({
         speedScoreFactor: 650,
         dtFrameScale: 16.67,
         maxDt: 2,
-        scorePerFrame: 1,
+        distancePerFrame: 1,
         orbScore: 100,
         difficultyMultipliers: {
             easy: 0.85,
@@ -29,7 +29,7 @@ const CONFIG = Object.freeze({
         obstacleInitialSpeedMultiplier: 0.65,
         obstacleSpeedRampScore: 5000,
         orbSize: 10,
-        orbSpawnInterval: 85,
+        orbSpawnInterval: 300,
         spawnIntervalBase: 90,
         spawnIntervalMinimum: 24,
         spawnIntervalScoreFactor: 50
