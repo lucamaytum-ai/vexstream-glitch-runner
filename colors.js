@@ -7,7 +7,7 @@ const Colors = {
     playerColor: "#ff263b",
     obstacleColor: "#a90019",
     obstacleInner: "#090909",
-    orbColor: "#ff263b",
-    orbInner: "#090909"
+    orbColor: "#00ccff",
+    orbInner: "#ffffff"
 };
 // Colors is a global variable accessible by other scripts
