@@ -2,6 +2,25 @@
 let audioContext = null;
 let masterGain = null;
 let audioVolume = 0.7;
+const sfxSamples = {
+    singleShot: new Audio("assets/sounds/single-shot.ogg"),
+    laser: new Audio("assets/sounds/laser.ogg"),
+    machineGun: new Audio("assets/sounds/machine-gun.ogg"),
+    obstacleDestroy: new Audio("assets/sounds/obstacle-destroy.ogg"),
+    impact: new Audio("assets/sounds/impact.ogg")
+};
+
+Object.values(sfxSamples).forEach(sample => {
+    sample.preload = "auto";
+});
+
+function playSample(sample, level = 1) {
+    if (!document.getElementById("sound").checked) return;
+
+    const playback = sample.cloneNode();
+    playback.volume = Math.max(0, Math.min(1, audioVolume * level));
+    playback.play().catch(() => {});
+}
 
 function setSfxVolume(value) {
     audioVolume = Math.max(0, Math.min(100, Number(value))) / 100;
@@ -115,23 +134,18 @@ const SFX = {
     },
     weapon(typeId) {
         if (typeId === "laser") {
-            tone(1180, 0.13, "sawtooth", 0.035, 520);
-            tone(760, 0.09, "square", 0.018, 980);
+            playSample(sfxSamples.laser, 0.95);
         } else if (typeId === "machineGun") {
-            noiseBurst(0.035, 0.028, 1800);
-            tone(170, 0.045, "square", 0.025, 95);
+            playSample(sfxSamples.machineGun, 1);
         } else {
-            noiseBurst(0.055, 0.038, 1100);
-            tone(210, 0.075, "triangle", 0.055, 70);
+            playSample(sfxSamples.singleShot, 1);
         }
     },
     obstacleDestroy() {
-        noiseBurst(0.11, 0.065, 1400);
-        tone(280, 0.12, "square", 0.04, 72);
+        playSample(sfxSamples.obstacleDestroy, 1);
     },
     hit() {
-        noiseBurst(0.22, 0.075, 650);
-        tone(130, 0.35, "sawtooth", 0.07, 42);
+        playSample(sfxSamples.impact, 1);
     },
     gameOver() {
         tone(330, 0.22, "sawtooth", 0.05, 220);
