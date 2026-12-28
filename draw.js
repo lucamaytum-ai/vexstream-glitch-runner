@@ -75,9 +75,43 @@ function drawOrbs() {
     });
 }
 
+function drawProjectiles() {
+    ctx.fillStyle = Colors.projectileColor;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = Colors.projectileColor;
+    projectiles.forEach(projectile => {
+        ctx.fillRect(
+            projectile.x - projectile.width / 2,
+            projectile.y,
+            projectile.width,
+            projectile.height
+        );
+    });
+    ctx.shadowBlur = 0;
+}
+
+function drawParticles() {
+    particles.forEach(particle => {
+        ctx.globalAlpha = particle.life / particle.maxLife;
+        ctx.fillStyle = particle.color;
+        ctx.shadowColor = particle.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(
+            particle.x - particle.size / 2,
+            particle.y - particle.size / 2,
+            particle.size,
+            particle.size
+        );
+    });
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+}
+
 function draw() {
     drawBackground();
     drawOrbs();
     drawObstacles();
+    drawProjectiles();
+    drawParticles();
     drawPlayer();
 }

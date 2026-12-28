@@ -155,6 +155,7 @@ select, input {
     inset: 0;
     width: 100%;
     height: 100%;
+    touch-action: none;
 }
 
 .hud {
@@ -172,6 +173,44 @@ select, input {
 
 .hud span {
     color: #ff263b;
+}
+
+#ammoHud {
+    position: absolute;
+    right: 110px;
+    bottom: 20px;
+    left: 110px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}
+
+#ammoSlots {
+    display: flex;
+    width: 100%;
+    gap: 7px;
+}
+
+.ammo-round {
+    flex: 1;
+    height: 30px;
+    border: 1px solid #ff263b;
+    background: #171717;
+    box-shadow: 0 0 5px #ff001533;
+}
+
+.ammo-round.loaded {
+    background: #ff263b;
+    box-shadow: 0 0 7px #ff263b99;
+}
+
+#ammoSlots.reloading .ammo-round {
+    animation: ammo-reload-blink .65s ease-in-out infinite;
+}
+
+@keyframes ammo-reload-blink {
+    50% { opacity: .2; }
 }
 
 .game-controls {

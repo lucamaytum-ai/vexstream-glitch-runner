@@ -10,10 +10,14 @@ let orbCount = 0;
 let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
+let projectiles = [];
 let particles = [];
 let lastTime = 0;
 let spawnTimer = 0;
 let orbTimer = 0;
+const ammoType = AMMO_TYPES[DEFAULT_AMMO_TYPE];
+let ammoCount = ammoType.capacity;
+let reloadTimer = 0;
 
 const player = {
     x: 0,
@@ -56,7 +60,11 @@ function startGame() {
     orbCount = 0;
     obstacles = [];
     collectibles = [];
+    projectiles = [];
     particles = [];
+    ammoCount = ammoType.capacity;
+    reloadTimer = 0;
+    updateAmmoDisplay();
     speed = CONFIG.gameplay.initialSpeed;
     spawnTimer = 0;
     orbTimer = 0;
@@ -73,6 +81,38 @@ function startGame() {
     running = true;
     lastTime = performance.now();
     animation = requestAnimationFrame(loop);
+}
+
+function updateAmmoDisplay() {
+    const slots = document.getElementById("ammoSlots");
+    if (slots.childElementCount !== ammoType.capacity) {
+        slots.replaceChildren();
+        for (let i = 0; i < ammoType.capacity; i++) {
+            slots.appendChild(document.createElement("span")).className = "ammo-round";
+        }
+    }
+
+    Array.from(slots.children).forEach((slot, index) => {
+        slot.classList.toggle("loaded", index < ammoCount);
+    });
+    slots.classList.toggle("reloading", reloadTimer > 0);
+}
+
+function fire() {
+    if (!running || paused || ammoCount === 0) return;
+
+    projectiles.push({
+        x: player.x,
+        y: player.y - player.size,
+        width: ammoType.projectileWidth,
+        height: ammoType.projectileHeight
+    });
+    ammoCount--;
+
+    if (ammoCount === 0) {
+        reloadTimer = ammoType.reloadFrames;
+    }
+    updateAmmoDisplay();
 }
 
 function togglePause() {
@@ -122,6 +162,31 @@ function spawnOrb() {
         size: CONFIG.spawning.orbSize,
         speed: speed
     });
+}
+
+function spawnObstacleExplosion(obstacle) {
+    const centerX = obstacle.x + obstacle.size / 2;
+    const centerY = obstacle.y + obstacle.size / 2;
+    const particleCount = 18;
+
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const particleSpeed = 2 + Math.random() * 5;
+        const life = 18 + Math.random() * 16;
+
+        particles.push({
+            x: centerX,
+            y: centerY,
+            velocityX: Math.cos(angle) * particleSpeed,
+            velocityY: Math.sin(angle) * particleSpeed,
+            size: 2 + Math.random() * 3,
+            life,
+            maxLife: life,
+            color: Math.random() < 0.25
+                ? Colors.projectileColor
+                : Colors.obstacleColor
+        });
+    }
 }
 
 
@@ -178,6 +243,12 @@ function update(dt) {
     speed = (CONFIG.gameplay.baseSpeed +
         score / CONFIG.gameplay.speedScoreFactor) * multiplier;
 
+    if (reloadTimer > 0) {
+        reloadTimer = Math.max(0, reloadTimer - dt);
+        if (reloadTimer === 0) ammoCount = ammoType.capacity;
+        updateAmmoDisplay();
+    }
+
     spawnTimer += dt;
     orbTimer += dt;
 
@@ -199,7 +270,35 @@ function update(dt) {
 
     obstacles.forEach(o => {
         o.y += o.speed * dt;
+    });
 
+    projectiles.forEach(projectile => {
+        projectile.y -= ammoType.projectileSpeed * dt;
+        const hitObstacle = obstacles.find(o =>
+            !o.destroyed &&
+            projectile.x + projectile.width / 2 > o.x &&
+            projectile.x - projectile.width / 2 < o.x + o.size &&
+            projectile.y < o.y + o.size &&
+            projectile.y + projectile.height > o.y
+        );
+        if (hitObstacle) {
+            hitObstacle.destroyed = true;
+            projectile.hit = true;
+            spawnObstacleExplosion(hitObstacle);
+        }
+    });
+
+    obstacles = obstacles.filter(o => !o.destroyed);
+    projectiles = projectiles.filter(p => !p.hit && p.y + p.height > 0);
+
+    particles.forEach(particle => {
+        particle.x += particle.velocityX * dt;
+        particle.y += particle.velocityY * dt;
+        particle.life -= dt;
+    });
+    particles = particles.filter(particle => particle.life > 0);
+
+    obstacles.forEach(o => {
         const hit =
             Math.abs(player.x - (o.x + o.size / 2)) < player.size + o.size / 2 &&
             Math.abs(player.y - (o.y + o.size / 2)) < player.size + o.size / 2;

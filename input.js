@@ -45,9 +45,12 @@ document.getElementById("sound").addEventListener("change", () => {
 });
 
 window.addEventListener("keydown", e => {
-    if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+    if (["ArrowLeft", "ArrowRight", " "].includes(e.key) || e.code === "Space") {
         e.preventDefault();
     }
+
+    if (e.code === "Space" && !e.repeat)
+        fire();
 
     if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a")
         keys.left = true;
@@ -65,4 +68,8 @@ window.addEventListener("keyup", e => {
 
     if (e.key === "ArrowRight" || e.key.toLowerCase() === "d")
         keys.right = false;
+});
+
+document.getElementById("gameCanvas").addEventListener("pointerdown", () => {
+    fire();
 });

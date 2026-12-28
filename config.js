@@ -48,7 +48,8 @@ const CONFIG = Object.freeze({
         obstacleColor: "#a90019",
         obstacleInner: "#090909",
         orbColor: "#00ccff",
-        orbInner: "#ffffff"
+        orbInner: "#ffffff",
+        projectileColor: "#fff2a6"
     },
     rendering: {
         playerShadowBlur: 25,
