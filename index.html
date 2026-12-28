@@ -133,15 +133,22 @@
         <button onclick="showScreen('menu')">MAIN MENU</button>
     </div>
 </section>
-<script src="sound.js"></script>
-<script src="music.js"></script>
-<script src="settings.js"></script>
-<script src="config.js"></script>
-<script src="ammo-types.js"></script>
-<script src="draw.js"></script>
-<script src="input.js"></script>
-<script src="game.js"></script>
-<script src="share.js"></script>
+<script>
+    const cacheBuster = Date.now();
+    [
+        "sound.js",
+        "music.js",
+        "settings.js",
+        "config.js",
+        "ammo-types.js",
+        "draw.js",
+        "input.js",
+        "game.js",
+        "share.js"
+    ].forEach(function (src) {
+        document.write('<script src="' + src + '?v=' + cacheBuster + '"><\/script>');
+    });
+</script>
 
 </body>
 </html>

@@ -4,6 +4,14 @@ let touchJoystickOriginX = 0;
 let touchDirection = 0;
 const TOUCH_JOYSTICK_RADIUS = 60;
 
+for (const eventName of ["contextmenu", "selectstart", "dragstart", "copy"]) {
+    document.addEventListener(eventName, event => event.preventDefault());
+}
+
+window.addEventListener("gesturestart", event => event.preventDefault(), {
+    passive: false
+});
+
 // Give the sound toggle a small confirmation when sounds are enabled.
 document.getElementById("sound").addEventListener("change", () => {
     if (document.getElementById("sound").checked) {
