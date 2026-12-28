@@ -212,7 +212,9 @@ function spawnOrb() {
         y: -CONFIG.spawning.orbSize,
         size: CONFIG.spawning.orbSize,
         speed: speed,
-        type: Math.random() < 0.5 ? "shield" : "specialAmmo"
+        type: !shieldActive && Math.random() < 0.5
+            ? "shield"
+            : "specialAmmo"
     });
 }
 
@@ -448,7 +450,9 @@ function update(dt) {
             orbTimer = 0;
 
             if (o.type === "shield") {
-                shieldActive = true;
+                if (!shieldActive) {
+                    shieldActive = true;
+                }
             } else {
                 const availableTypes = Object.keys(AMMO_TYPES).filter(
                     typeId => typeId !== ammoTypeId

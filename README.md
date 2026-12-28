@@ -9,7 +9,7 @@ a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
 Steer with the arrow keys or A/D, or touch and drag on the playfield.
-Orbs can spawn and be collected while the shield is active.
+Special-ammo orbs can spawn while the shield is active; shield orbs do not spawn until the shield is used.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.
 Large red blocks appear more often and move slower. When hit, each scatters into four
