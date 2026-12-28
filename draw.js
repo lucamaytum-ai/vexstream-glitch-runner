@@ -92,6 +92,21 @@ function drawOrbs() {
 }
 
 function drawProjectiles() {
+    if (ammoTypeId === "laser" &&
+        (keys.fire || laserBeamTimer > 0) &&
+        (ammoCount > 0 || laserBeamTimer > 0) &&
+        (reloadTimer === 0 || laserBeamTimer > 0)) {
+        ctx.strokeStyle = ammoType.projectileColor;
+        ctx.lineWidth = ammoType.projectileWidth;
+        ctx.lineCap = "butt";
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = ammoType.projectileColor;
+        ctx.beginPath();
+        ctx.moveTo(player.x, 0);
+        ctx.lineTo(player.x, player.y - player.size);
+        ctx.stroke();
+    }
+
     projectiles.forEach(projectile => {
         ctx.fillStyle = projectile.color;
         ctx.shadowBlur = 12;

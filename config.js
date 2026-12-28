@@ -14,6 +14,7 @@ const CONFIG = Object.freeze({
         maxDt: 2,
         distancePerFrame: 1,
         orbScore: 100,
+        specialAmmoDuration: 600,
         difficultyMultipliers: {
             easy: 0.85,
             normal: 1.25,

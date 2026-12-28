@@ -22,6 +22,8 @@ let ammoType = AMMO_TYPES[ammoTypeId];
 let ammoCount = ammoType.capacity;
 let reloadTimer = 0;
 let fireCooldown = 0;
+let laserBeamTimer = 0;
+let specialAmmoTimer = 0;
 
 const player = {
     x: 0,
@@ -120,20 +122,36 @@ function setAmmoType(typeId) {
     ammoCount = ammoType.capacity;
     reloadTimer = 0;
     fireCooldown = 0;
+    laserBeamTimer = 0;
+    specialAmmoTimer = typeId === DEFAULT_AMMO_TYPE
+        ? 0
+        : CONFIG.gameplay.specialAmmoDuration;
     updateAmmoDisplay();
 }
 
 function fire() {
     if (!running || paused || ammoCount === 0 || reloadTimer > 0) return;
 
-    projectiles.push({
-        x: player.x,
-        y: player.y - player.size,
-        speed: ammoType.projectileSpeed,
-        width: ammoType.projectileWidth,
-        height: ammoType.projectileHeight,
-        color: ammoType.projectileColor
-    });
+    if (ammoTypeId === "laser") {
+        laserBeamTimer = ammoType.fireInterval;
+        obstacles.filter(o =>
+            !o.destroyed &&
+            player.x + ammoType.projectileWidth / 2 > o.x &&
+            player.x - ammoType.projectileWidth / 2 < o.x + o.size &&
+            o.y + o.size > 0 &&
+            o.y < player.y - player.size
+        ).forEach(o => hitObstacle(o, true));
+    } else {
+        projectiles.push({
+            x: player.x,
+            y: player.y - player.size,
+            speed: ammoType.projectileSpeed,
+            width: ammoType.projectileWidth,
+            height: ammoType.projectileHeight,
+            color: ammoType.projectileColor
+        });
+    }
+
     ammoCount--;
     fireCooldown = ammoType.fireInterval;
 
@@ -313,6 +331,11 @@ function update(dt) {
     const multiplier = CONFIG.gameplay.difficultyMultipliers[difficulty] ??
         CONFIG.gameplay.difficultyMultipliers.normal;
 
+    if (specialAmmoTimer > 0) {
+        specialAmmoTimer = Math.max(0, specialAmmoTimer - dt);
+        if (specialAmmoTimer === 0) setAmmoType(DEFAULT_AMMO_TYPE);
+    }
+
     const inputDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     const targetVelocity = inputDirection * player.speed;
     const reversing = player.velocityX * targetVelocity < 0;
@@ -340,7 +363,9 @@ function update(dt) {
     }
 
     fireCooldown = Math.max(0, fireCooldown - dt);
-    if (keys.fire && fireCooldown === 0 && reloadTimer === 0) {
+    laserBeamTimer = Math.max(0, laserBeamTimer - dt);
+    if (ammoTypeId !== "singleShot" &&
+        keys.fire && fireCooldown === 0 && reloadTimer === 0) {
         fire();
     }
 
