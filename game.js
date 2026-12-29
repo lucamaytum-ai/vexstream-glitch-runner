@@ -474,7 +474,7 @@ function gameOver() {
 
     document.getElementById("finalScore").textContent = score;
     // Display final distance
-    document.getElementById("finalDistance").textContent = distance;
+    document.getElementById("finalDistance").textContent = Math.floor(distance);
     // Enable challenge button if beat friend
     let friendScore = 0;
     try {
@@ -693,9 +693,9 @@ function update(dt) {
         !o.collected
     );
 
-    distance += CONFIG.gameplay.distancePerFrame * Math.floor(dt);
+    distance += CONFIG.gameplay.distancePerFrame * dt;
     document.getElementById("score").textContent = score;
-    document.getElementById("distance").textContent = distance;
+    document.getElementById("distance").textContent = Math.floor(distance);
 }
 
 function startLoadingSequence() {
