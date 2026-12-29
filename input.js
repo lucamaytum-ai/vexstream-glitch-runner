@@ -27,7 +27,7 @@ document.getElementById("sfxVolume").addEventListener("input", event => {
 
 document.getElementById("music").addEventListener("change", event => {
     if (event.target.checked) {
-        if (running && !paused) startBackgroundMusic();
+        if (gameState === GAME_STATE.GAME) startBackgroundMusic();
     } else {
         stopBackgroundMusic();
     }
@@ -57,7 +57,8 @@ window.addEventListener("keydown", e => {
     if (e.key === "ArrowRight" || e.key.toLowerCase() === "d")
         keys.right = true;
 
-    if (e.key === "Escape" && running)
+    if (e.key === "Escape" &&
+        (gameState === GAME_STATE.GAME || gameState === GAME_STATE.PAUSE))
         togglePause();
 });
 

@@ -2,9 +2,24 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 let W, H;
-let running = false;
-let paused = false;
 let animation;
+const GAME_STATE = Object.freeze({
+    MENU: "MENU",
+    GAME: "GAME",
+    BOSS: "BOSS",
+    PAUSE: "PAUSE",
+    DEATH: "DEATH",
+    WIN: "WIN"
+});
+const GAME_STATE_TRANSITIONS = {
+    MENU: ["GAME"],
+    GAME: ["BOSS", "DEATH", "MENU", "PAUSE", "WIN"],
+    BOSS: ["DEATH", "MENU", "PAUSE", "WIN"],
+    PAUSE: ["GAME", "MENU"],
+    DEATH: ["GAME", "MENU"],
+    WIN: ["GAME", "MENU"]
+};
+let gameState = GAME_STATE.MENU;
 let score = 0;
 let distance = 0;
 let shieldActive = false;
@@ -79,11 +94,23 @@ function showScreen(id) {
     playGlitchIn(screen);
 
     if (id !== "game") {
-        running = false;
-        paused = false;
         deathAnimationActive = false;
         cancelAnimationFrame(animation);
     }
+
+    if (id === "menu") transitionToState(GAME_STATE.MENU);
+}
+
+function transitionToState(nextState) {
+    if (!Object.values(GAME_STATE).includes(nextState)) {
+        throw new Error(`Unknown game state: ${nextState}`);
+    }
+    if (nextState === gameState) return;
+    if (!GAME_STATE_TRANSITIONS[gameState].includes(nextState)) {
+        throw new Error(`Invalid game state transition: ${gameState} -> ${nextState}`);
+    }
+
+    gameState = nextState;
 }
 
 function playGlitchIn(element) {
@@ -110,7 +137,7 @@ function openSettings(returnScreen) {
     document.getElementById("debugOpenButton").hidden = !isPauseMenu;
 
     if (isPauseMenu) {
-        paused = true;
+        transitionToState(GAME_STATE.PAUSE);
         cancelAnimationFrame(animation);
         backgroundMusic.pause();
         SFX.pause();
@@ -136,7 +163,7 @@ function closeSettings() {
         "glitch-in"
     );
     playGlitchIn(document.getElementById("game"));
-    paused = false;
+    transitionToState(GAME_STATE.GAME);
     SFX.resume();
     document.getElementById("pauseBtn").textContent = "PAUSE";
     startBackgroundMusic();
@@ -145,7 +172,7 @@ function closeSettings() {
 }
 
 function openDebugPanel() {
-    if (settingsReturnScreen !== "game" || !paused) return;
+    if (settingsReturnScreen !== "game" || gameState !== GAME_STATE.PAUSE) return;
 
     document.getElementById("debugInvincibility").checked =
         invincibilityEnabled;
@@ -180,7 +207,7 @@ function setDebugInfiniteAmmo(enabled) {
 }
 
 function debugGrantCollectible(type) {
-    if (settingsReturnScreen !== "game" || !paused || !running) return;
+    if (settingsReturnScreen !== "game" || gameState !== GAME_STATE.PAUSE) return;
 
     debugCheatsUsed = true;
     collectCollectible(type);
@@ -203,6 +230,7 @@ function startGame() {
     SFX.start();
     startBackgroundMusic();
     showScreen("game");
+    transitionToState(GAME_STATE.GAME);
     document.getElementById("pauseBtn").textContent = "PAUSE";
 
     score = 0;
@@ -225,7 +253,6 @@ function startGame() {
     speed = CONFIG.gameplay.initialSpeed;
     spawnTimer = 0;
     orbTimer = 0;
-    paused = false;
     deathAnimationActive = false;
     deathFragments = [];
     playerDead = false;
@@ -239,7 +266,6 @@ function startGame() {
     document.getElementById("distance").textContent = "0";
     document.getElementById("gameOver").classList.remove("show", "glitch-in");
 
-    running = true;
     lastTime = performance.now();
     animation = requestAnimationFrame(loop);
 }
@@ -301,7 +327,7 @@ function collectCollectible(type) {
 }
 
 function fire() {
-    if (!running || paused || ammoCount === 0 || reloadTimer > 0) return;
+    if (gameState !== GAME_STATE.GAME || ammoCount === 0 || reloadTimer > 0) return;
 
     SFX.weapon(ammoTypeId);
 
@@ -335,9 +361,9 @@ function fire() {
 }
 
 function togglePause() {
-    if (!running) return;
+    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.PAUSE) return;
 
-    if (paused) {
+    if (gameState === GAME_STATE.PAUSE) {
         closeSettings();
         return;
     }
@@ -446,14 +472,14 @@ function hitObstacle(obstacle, awardPoints) {
 }
 
 function gameOver() {
-    if (!running) return;
+    if (gameState !== GAME_STATE.GAME) return;
     keys.fire = false;
     keys.touchFire = false;
 
     stopBackgroundMusic();
     SFX.hit();
     setTimeout(() => SFX.gameOver(), CONFIG.audio.gameOverDelay);
-    running = false;
+    transitionToState(GAME_STATE.DEATH);
     cancelAnimationFrame(animation);
 
     playerDead = true;
@@ -508,7 +534,7 @@ function gameOver() {
 }
 
 function deathAnimationLoop(time) {
-    if (!deathAnimationActive) return;
+    if (gameState !== GAME_STATE.DEATH || !deathAnimationActive) return;
 
     const dt = Math.min(
         (time - deathAnimationLastTime) / CONFIG.gameplay.dtFrameScale,
@@ -536,7 +562,7 @@ function deathAnimationLoop(time) {
 }
 
 function loop(time) {
-    if (!running || paused) return;
+    if (gameState !== GAME_STATE.GAME) return;
 
     const dt = Math.min(
         (time - lastTime) / CONFIG.gameplay.dtFrameScale,
@@ -547,7 +573,7 @@ function loop(time) {
     update(dt);
     draw();
 
-    if (running) animation = requestAnimationFrame(loop);
+    if (gameState === GAME_STATE.GAME) animation = requestAnimationFrame(loop);
 }
 
 function update(dt) {
