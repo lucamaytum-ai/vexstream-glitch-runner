@@ -74,7 +74,7 @@ function fire() {
             player.x + ammoType.projectileWidth / 2 > boss.x &&
             player.x - ammoType.projectileWidth / 2 < boss.x + boss.width &&
             boss.y + boss.height > 0) {
-            hitBoss();
+            hitBoss(player.x, boss.y + boss.height * 0.8);
         }
     } else {
         projectiles.push({
@@ -168,6 +168,9 @@ function startBossEncounter() {
         targetY: -height * 0.4,
         health: CONFIG.boss.health,
         maxHealth: CONFIG.boss.health,
+        shieldHealth: CONFIG.boss.shieldHealth,
+        maxShieldHealth: CONFIG.boss.shieldHealth,
+        shieldFlashTimer: 0,
         phaseTimer: 0,
         movementTimer: 0,
         laserBeamTimer: 0
@@ -197,6 +200,7 @@ function updateBoss(dt) {
     if (!boss) return;
     boss.phaseTimer += dt;
     boss.movementTimer += dt;
+    boss.shieldFlashTimer = Math.max(0, boss.shieldFlashTimer - dt);
     const centerX = (W - boss.width) / 2;
     boss.x = centerX + centerX * Math.sin(
         boss.movementTimer / CONFIG.boss.movementCycleFrames * Math.PI * 2
@@ -291,15 +295,47 @@ function updateBoss(dt) {
     );
 }
 
-function hitBoss() {
+function hitBoss(impactX, impactY) {
     if (!boss || bossSubState === BOSS_SUBSTATE.ENTER ||
         bossSubState === BOSS_SUBSTATE.DEATH) return;
 
+    if (boss.shieldHealth > 0) {
+        boss.shieldHealth = Math.max(0, boss.shieldHealth - 1);
+        boss.shieldFlashTimer = 8;
+        return;
+    }
+
     boss.health = Math.max(0, boss.health - 1);
+    spawnBossExplosion(impactX, impactY);
     if (boss.health === 0) {
         boss.phaseTimer = 0;
         bossProjectiles = [];
         transitionToBossSubState(BOSS_SUBSTATE.DEATH);
+    }
+}
+
+function spawnBossExplosion(impactX, impactY) {
+    const centerX = Math.max(boss.x, Math.min(boss.x + boss.width, impactX));
+    const centerY = Math.max(boss.y, Math.min(boss.y + boss.height, impactY));
+    const particleCount = 7;
+
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const particleSpeed = 1 + Math.random() * 2.5;
+        const life = 7 + Math.random() * 6;
+
+        particles.push({
+            x: centerX,
+            y: centerY,
+            velocityX: Math.cos(angle) * particleSpeed,
+            velocityY: Math.sin(angle) * particleSpeed,
+            size: 1 + Math.random() * 2,
+            life,
+            maxLife: life,
+            color: Math.random() < 0.5
+                ? Colors.bossLaser
+                : Colors.playerColor
+        });
     }
 }
 
@@ -611,7 +647,7 @@ function update(dt) {
             projectile.x - projectile.width / 2 < boss.x + boss.width &&
             projectile.y < boss.y + boss.height &&
             projectile.y + projectile.height > boss.y) {
-            hitBoss();
+            hitBoss(projectile.x, projectile.y);
             projectile.hit = true;
         }
     });

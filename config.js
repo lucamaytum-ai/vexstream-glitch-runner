@@ -51,6 +51,7 @@ const CONFIG = Object.freeze({
         enterSpeed: 0.8,
         movementCycleFrames: 480,
         health: 36,
+        shieldHealth: 36,
         laserChargeFrames: 45,
         laserActiveFrames: 42,
         reloadFrames: 65,
@@ -84,6 +85,7 @@ const CONFIG = Object.freeze({
         bossPanel: "#171719",
         bossHighlight: "#303034",
         bossLaser: "#72f6ff",
+        bossShield: "#ace1ff",
         bossProjectile: "#ff6a1a"
     },
     rendering: {

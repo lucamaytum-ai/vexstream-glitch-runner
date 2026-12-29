@@ -169,25 +169,60 @@ function drawBoss() {
 
     if (CONFIG.boss.showHealthBar &&
         bossSubState !== BOSS_SUBSTATE.ENTER) {
-        const healthWidth = width * 0.72;
-        const healthX = x + (width - healthWidth) / 2;
-        const healthY = y + height + 12;
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(healthX, healthY, healthWidth, 7);
-        ctx.fillStyle = Colors.bossLaser;
-        ctx.fillRect(
-            healthX,
-            healthY,
-            healthWidth * (boss.health / boss.maxHealth),
-            7
+        const shieldX = x + width / 2;
+        const shieldY = y + height / 2;
+        const shieldRadiusX = width * 0.55;
+        const shieldRadiusY = height * 0.55;
+        const shieldStart = -Math.PI / 2;
+        const shieldActive = boss.shieldHealth > 0;
+        const healthPercent = shieldActive
+            ? boss.shieldHealth / boss.maxShieldHealth
+            : boss.health / boss.maxHealth;
+        const shieldEnd = shieldStart + Math.PI * 2 * healthPercent;
+
+        ctx.save();
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = shieldActive
+            ? boss.shieldFlashTimer > 0
+                ? Colors.playerColor
+                : Colors.bossShield
+            : Colors.bossLaser;
+        ctx.globalAlpha = 0.2;
+        ctx.beginPath();
+        ctx.ellipse(
+            shieldX,
+            shieldY,
+            shieldRadiusX,
+            shieldRadiusY,
+            0,
+            0,
+            Math.PI * 2
         );
+        ctx.stroke();
+
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = shieldActive && boss.shieldFlashTimer > 0 ? 24 : 18;
+        ctx.beginPath();
+        ctx.ellipse(
+            shieldX,
+            shieldY,
+            shieldRadiusX,
+            shieldRadiusY,
+            0,
+            shieldStart,
+            shieldEnd
+        );
+        ctx.stroke();
+        ctx.restore();
     }
     
     if(CONFIG.boss.showCurrentState) {
         ctx.fillStyle = "#d8d8d8";
         ctx.font = "bold 11px Arial, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`MOTHERSHIP // ${bossState}`, W / 2, healthY + 10);
+        ctx.fillText(`MOTHERSHIP // ${bossState}`, W / 2, y + height + 20);
     }
     
 }

@@ -133,7 +133,7 @@
             <label for="phaseTimer">Phase timer: <span id="phaseTimerValue">60</span>
                 <input id="phaseTimer" type="range" min="0" max="90" value="60">
             </label>
-            <label for="bossHealth">Boss health: <span id="bossHealthValue">36</span>
+            <label for="bossHealth">Shield health: <span id="bossHealthValue">36</span>
                 <input id="bossHealth" type="range" min="0" max="36" value="36">
             </label>
             <label class="check-row" for="showProjectiles">
@@ -183,8 +183,11 @@
             y: -(width * CONFIG.boss.heightRatio) * 0.4,
             width,
             height: width * CONFIG.boss.heightRatio,
-            health: Number(previewHealth.value),
+            health: CONFIG.boss.health,
             maxHealth: CONFIG.boss.health,
+            shieldHealth: Number(previewHealth.value),
+            maxShieldHealth: CONFIG.boss.shieldHealth,
+            shieldFlashTimer: 0,
             phaseTimer: Number(previewTimer.value)
         };
         bossSubState = previewPhase.value;
