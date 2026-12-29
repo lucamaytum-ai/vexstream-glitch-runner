@@ -20,6 +20,16 @@ const CONFIG = Object.freeze({
             nightmare: 2.2
         }
     },
+    levels: [
+        {
+            distanceScale: 1,
+            winDistance: 2000
+        },
+        {
+            distanceScale: 1,
+            winDistance: 2000
+        }
+    ],
     spawning: {
         obstacleMinSize: 29,
         obstacleSizeRange: 30,

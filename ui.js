@@ -86,7 +86,11 @@ function settingsBack() {
     showScreen("menu");
 }
 
-function startGame() {
+function startGame(levelNumber = 1) {
+    if (!CONFIG.levels[levelNumber - 1]) {
+        throw new Error(`Unknown level: ${levelNumber}`);
+    }
+
     stopMusicPreview();
     SFX.start();
     startBackgroundMusic();
@@ -98,6 +102,7 @@ function startGame() {
 
     score = 0;
     distance = 0;
+    currentLevel = levelNumber;
     shieldActive = false;
     invincibilityEnabled = false;
     infiniteAmmoEnabled = false;
@@ -130,9 +135,14 @@ function startGame() {
     document.getElementById("score").textContent = "0";
     document.getElementById("distance").textContent = "0";
     document.getElementById("gameOver").classList.remove("show", "glitch-in");
+    document.getElementById("levelWin").classList.remove("show", "glitch-in");
 
     lastTime = performance.now();
     animation = requestAnimationFrame(loop);
+}
+
+function startNextLevel() {
+    startGame(currentLevel + 1);
 }
 
 function startLoadingSequence() {

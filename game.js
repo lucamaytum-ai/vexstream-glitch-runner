@@ -266,6 +266,27 @@ function gameOver() {
     animation = requestAnimationFrame(deathAnimationLoop);
 }
 
+function completeLevel(level) {
+    if (gameState !== GAME_STATE.GAME) return;
+
+    keys.fire = false;
+    keys.touchFire = false;
+    distance = level.winDistance;
+    document.getElementById("distance").textContent = Math.floor(distance);
+    document.getElementById("levelWinDistance").textContent = Math.floor(distance);
+    const hasNextLevel = currentLevel < CONFIG.levels.length;
+    document.getElementById("nextLevelButton").hidden = !hasNextLevel;
+    document.getElementById("levelWinTitle").textContent = hasNextLevel
+        ? `LEVEL ${currentLevel} COMPLETE`
+        : "ALL LEVELS COMPLETE";
+    stopBackgroundMusic();
+    transitionToState(GAME_STATE.WIN);
+
+    const levelWinScreen = document.getElementById("levelWin");
+    levelWinScreen.classList.add("show");
+    playGlitchIn(levelWinScreen);
+}
+
 function deathAnimationLoop(time) {
     if (gameState !== GAME_STATE.DEATH || !deathAnimationActive) return;
 
@@ -476,7 +497,9 @@ function update(dt) {
         !o.collected
     );
 
-    distance += CONFIG.gameplay.distancePerFrame * dt;
+    const level = CONFIG.levels[currentLevel - 1];
+    distance += CONFIG.gameplay.distancePerFrame * level.distanceScale * dt;
     document.getElementById("score").textContent = score;
     document.getElementById("distance").textContent = Math.floor(distance);
+    if (distance >= level.winDistance) completeLevel(level);
 }

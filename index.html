@@ -187,6 +187,14 @@
         <button onclick="shareScore()">SHARE SCORE</button>
         <button onclick="showScreen('menu')">MAIN MENU</button>
     </div>
+    <div id="levelWin">
+        <h1 id="levelWinTitle">LEVEL 1 COMPLETE</h1>
+        <p>DISTANCE: <span id="levelWinDistance">2000</span>m</p>
+        <button id="nextLevelButton" class="primary" onclick="startNextLevel()">
+            NEXT LEVEL
+        </button>
+        <button onclick="showScreen('menu')">MAIN MENU</button>
+    </div>
 </section>
 <script>
     const cacheBuster = Date.now();

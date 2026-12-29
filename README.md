@@ -31,3 +31,5 @@ Distance increases as you run. Shooting an obstacle awards points based on its s
 shield destruction does not award points.
 Large red blocks appear more often and move slower. When hit, each scatters into four
 smaller blocks; the split itself does not award points, but shooting the smaller blocks does.
+Level distance scaling and win thresholds are configured independently in the
+`levels` array in `config.js`. Levels 1 and 2 currently complete at 2000m.

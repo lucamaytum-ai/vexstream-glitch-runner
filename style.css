@@ -498,12 +498,14 @@ body {
 }
 
 .screen.glitch-in,
-#gameOver.glitch-in {
+#gameOver.glitch-in,
+#levelWin.glitch-in {
     animation: screen-glitch-in 900ms steps(1, end) both;
 }
 
 .screen.glitch-in::after,
-#gameOver.glitch-in::after {
+#gameOver.glitch-in::after,
+#levelWin.glitch-in::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -867,7 +869,8 @@ select, input {
     pointer-events: auto;
 }
 
-#gameOver {
+#gameOver,
+#levelWin {
     position: absolute;
     inset: 0;
     display: none;
@@ -879,8 +882,15 @@ select, input {
     gap: 15px;
 }
 
-#gameOver.show {
+#gameOver.show,
+#levelWin.show {
     display: flex;
+}
+
+#levelWin h1 {
+    color: #55ff68;
+    letter-spacing: 5px;
+    text-align: center;
 }
 
 .small {
