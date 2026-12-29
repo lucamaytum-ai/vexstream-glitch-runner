@@ -10,6 +10,7 @@ let distance = 0;
 let shieldActive = false;
 let invincibilityEnabled = false;
 let infiniteAmmoEnabled = false;
+let debugCheatsUsed = false;
 let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
@@ -160,10 +161,16 @@ function closeDebugPanel() {
 }
 
 function setDebugInvincibility(enabled) {
+    if (enabled) {
+        debugCheatsUsed = true;
+    }
     invincibilityEnabled = enabled;
 }
 
 function setDebugInfiniteAmmo(enabled) {
+    if (enabled) {
+        debugCheatsUsed = true;
+    }
     infiniteAmmoEnabled = enabled;
     if (enabled) {
         ammoCount = ammoType.capacity;
@@ -175,6 +182,7 @@ function setDebugInfiniteAmmo(enabled) {
 function debugGrantCollectible(type) {
     if (settingsReturnScreen !== "game" || !paused || !running) return;
 
+    debugCheatsUsed = true;
     collectCollectible(type);
     document.getElementById("score").textContent = score;
 }
@@ -202,6 +210,7 @@ function startGame() {
     shieldActive = false;
     invincibilityEnabled = false;
     infiniteAmmoEnabled = false;
+    debugCheatsUsed = false;
     document.getElementById("debugInvincibility").checked = false;
     document.getElementById("debugInfiniteAmmo").checked = false;
     obstacles = [];
@@ -472,9 +481,11 @@ function gameOver() {
         }
     }
 
-    document.getElementById("finalScore").textContent = score;
+    const finalScore = debugCheatsUsed ? 0 : score;
+    const finalDistance = debugCheatsUsed ? 0 : Math.floor(distance);
+    document.getElementById("finalScore").textContent = finalScore;
     // Display final distance
-    document.getElementById("finalDistance").textContent = Math.floor(distance);
+    document.getElementById("finalDistance").textContent = finalDistance;
     // Enable challenge button if beat friend
     let friendScore = 0;
     try {
@@ -483,12 +494,13 @@ function gameOver() {
         console.error("Unable to read the challenge score from local storage.", error);
     }
 
-    if (score > friendScore) {
+    if (!debugCheatsUsed && finalScore > friendScore) {
         document.getElementById("challengeBtn").disabled = false;
         document.getElementById("challengeBtn").textContent = "CHALLENGE";
     } else {
         document.getElementById("challengeBtn").disabled = true;
-        document.getElementById("challengeBtn").textContent = "YOU LOST";
+        document.getElementById("challengeBtn").textContent =
+            debugCheatsUsed ? "CHEATS USED" : "YOU LOST";
     }
 
     deathAnimationActive = true;

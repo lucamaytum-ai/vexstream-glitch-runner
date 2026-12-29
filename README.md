@@ -15,6 +15,9 @@ Audio, difficulty, and graphics settings are saved in the browser and shared
 between the settings screen and pause menu.
 The pause menu's DEBUG panel can grant either collectible type and toggle
 invincibility or infinite ammo for the current run.
+Any run that uses a debug cheat has its final score and distance reported as
+zero. Challenge links and shared score pages therefore contain no valid run
+result, and challenge sharing is disabled.
 Steer with the arrow keys or A/D, or touch and drag horizontally on the
 playfield to use the invisible virtual joystick. Keyboard movement accelerates;
 touch movement responds directly to the joystick without snapping to your finger

@@ -1,12 +1,13 @@
 function getScorePageUrl() {
     const url = new URL("score.html", location.href);
+    const cheatedRun = typeof debugCheatsUsed !== "undefined" && debugCheatsUsed;
     url.searchParams.set(
         "score",
-        document.getElementById("finalScore").textContent.trim()
+        cheatedRun ? "0" : document.getElementById("finalScore").textContent.trim()
     );
     url.searchParams.set(
         "distance",
-        document.getElementById("finalDistance").textContent.trim()
+        cheatedRun ? "0" : document.getElementById("finalDistance").textContent.trim()
     );
     return url.href;
 }
