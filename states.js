@@ -106,7 +106,7 @@ function resize() {
         );
         boss.height = boss.width * CONFIG.boss.heightRatio;
         boss.x = (W - boss.width) / 2;
-        boss.targetY = Math.max(24, H * 0.05);
+        boss.targetY = -boss.height * 0.4;
     }
 }
 

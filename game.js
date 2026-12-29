@@ -155,21 +155,21 @@ function startBossEncounter() {
     obstacles = [];
     collectibles = [];
     bossProjectiles = [];
+    const width = Math.min(
+        player.size * CONFIG.boss.widthInPlayerSizes,
+        W * 0.88
+    );
+    const height = width * CONFIG.boss.heightRatio;
     boss = {
         x: 0,
-        y: -Math.min(W * 0.88, player.size * CONFIG.boss.widthInPlayerSizes) *
-            CONFIG.boss.heightRatio,
-        width: Math.min(
-            player.size * CONFIG.boss.widthInPlayerSizes,
-            W * 0.88
-        ),
-        height: 0,
-        targetY: Math.max(24, H * 0.05),
+        y: -height,
+        width,
+        height,
+        targetY: -height * 0.4,
         health: CONFIG.boss.health,
         maxHealth: CONFIG.boss.health,
         phaseTimer: 0
     };
-    boss.height = boss.width * CONFIG.boss.heightRatio;
     boss.x = (W - boss.width) / 2;
     transitionToState(GAME_STATE.BOSS);
 }

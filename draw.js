@@ -101,7 +101,7 @@ function drawBoss() {
 
     const sideLasersActive = bossSubState === BOSS_SUBSTATE.LASER &&
         boss.phaseTimer >= CONFIG.boss.laserChargeFrames;
-    const laserWidth = Math.max(12, player.size * 0.65);
+    const laserWidth = 3;
     const laserXs = [
         boss.x + boss.width * 0.12,
         boss.x + boss.width * 0.88
@@ -111,12 +111,12 @@ function drawBoss() {
         laserXs.forEach(laserX => {
             ctx.strokeStyle = sideLasersActive
                 ? Colors.bossLaser
-                : "rgba(255, 38, 59, 0.35)";
+                : "rgba(0, 204, 255, 0.35)";
             ctx.lineWidth = sideLasersActive ? laserWidth : 2;
             ctx.shadowBlur = sideLasersActive ? 22 : 0;
             ctx.shadowColor = Colors.bossLaser;
             ctx.beginPath();
-            ctx.moveTo(laserX, boss.y + boss.height);
+            ctx.moveTo(laserX, boss.y + (boss.height - 100));
             ctx.lineTo(laserX, H);
             ctx.stroke();
         });
@@ -172,25 +172,31 @@ function drawBoss() {
         );
     });
 
-    const healthWidth = width * 0.72;
-    const healthX = x + (width - healthWidth) / 2;
-    const healthY = y + height + 12;
-    ctx.fillStyle = "#1a1a1a";
-    ctx.fillRect(healthX, healthY, healthWidth, 7);
-    ctx.fillStyle = Colors.bossLaser;
-    ctx.fillRect(
-        healthX,
-        healthY,
-        healthWidth * (boss.health / boss.maxHealth),
-        7
-    );
-
-    ctx.fillStyle = "#d8d8d8";
-    ctx.font = "bold 11px Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`MOTHERSHIP // ${bossSubState}`, W / 2, healthY + 22);
-    ctx.shadowBlur = 0;
+    if(CONFIG.boss.showHealthBar) {
+        const healthWidth = width * 0.72;
+        const healthX = x + (width - healthWidth) / 2;
+        const healthY = y + height + 12;
+        ctx.fillStyle = "#1a1a1a";
+        ctx.fillRect(healthX, healthY, healthWidth, 7);
+        ctx.fillStyle = Colors.bossLaser;
+        ctx.fillRect(
+            healthX,
+            healthY,
+            healthWidth * (boss.health / boss.maxHealth),
+            7
+        );
+    }
+    
+    if(CONFIG.boss.showCurrentState) {
+        ctx.fillStyle = "#d8d8d8";
+        ctx.font = "bold 11px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`MOTHERSHIP // ${bossState}`, W / 2, healthY + 10);
+    }
+    
 }
+
+
 
 function drawOrbs() {
     collectibles.forEach(o => {

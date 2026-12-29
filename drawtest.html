@@ -180,7 +180,7 @@
         );
         boss = {
             x: (W - width) / 2,
-            y: Math.max(24, H * 0.05),
+            y: -(width * CONFIG.boss.heightRatio) * 0.4,
             width,
             height: width * CONFIG.boss.heightRatio,
             health: Number(previewHealth.value),
