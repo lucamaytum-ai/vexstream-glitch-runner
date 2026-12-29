@@ -15,8 +15,7 @@ function drawBackground() {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    if (document.getElementById("effects").checked &&
-        document.getElementById("quality").value === "high") {
+    if (document.getElementById("quality").value === "high") {
 
         for (let i = 0; i < CONFIG.rendering.glitchLineCount; i++) {
             const y = (performance.now() * CONFIG.rendering.glitchLineSpeed +

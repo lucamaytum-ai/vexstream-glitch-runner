@@ -71,7 +71,6 @@
 
     <button class="primary" onclick="startGame()">PLAY</button>
     <button onclick="openSettings('menu')">SETTINGS</button>
-    <button onclick="showScreen('graphics')">GRAPHICS</button>
 
     <div class="menu-footer">VEXSTREAM v0.1.1</div>
 </section>
@@ -81,6 +80,19 @@
     <div class="glitch"></div>
     <div class="panel" id="pauseMenuPanel">
         <h2 id="settingsTitle">SETTINGS</h2>
+
+         <label>
+            Visual quality
+            <select id="quality">
+                <option value="low">Performance</option>
+                <option value="high" selected>Glitch Max</option>
+            </select>
+        </label>
+
+        <label>
+            Glitch transitions
+            <input type="checkbox" id="effects" checked>
+        </label>
 
         <label>
             Sound effects
@@ -137,28 +149,6 @@
     </div>
 </section>
 
-<!-- GRAPHICS -->
-<section id="graphics" class="screen" style="align-items:center;justify-content:center">
-    <div class="glitch"></div>
-    <div class="panel">
-        <h2>GRAPHICS</h2>
-
-        <label>
-            Visual quality
-            <select id="quality">
-                <option value="low">Performance</option>
-                <option value="high" selected>Glitch Max</option>
-            </select>
-        </label>
-
-        <label>
-            Glitch effects
-            <input type="checkbox" id="effects" checked>
-        </label>
-
-        <button onclick="showScreen('menu')">BACK</button>
-    </div>
-</section>
 
 <!-- GAME -->
 <section id="game" class="screen">

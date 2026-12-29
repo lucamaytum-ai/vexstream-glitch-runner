@@ -18,6 +18,7 @@ function showScreen(id) {
 
 function playGlitchIn(element) {
     element.classList.remove("glitch-in");
+    if (!areGlitchTransitionsEnabled()) return;
     void element.offsetWidth;
     element.classList.add("glitch-in");
 }
@@ -175,6 +176,13 @@ function startLoadingSequence() {
 
         if (progress < 1) {
             requestAnimationFrame(updateProgress);
+            return;
+        }
+
+        if (!areGlitchTransitionsEnabled()) {
+            loadingScreen.classList.remove("active", "glitch-out");
+            const menuScreen = document.getElementById("menu");
+            menuScreen.classList.add("active");
             return;
         }
 

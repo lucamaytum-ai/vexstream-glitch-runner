@@ -44,6 +44,21 @@ body {
     animation: loading-glitch-layer 600ms steps(1, end) forwards;
 }
 
+body.glitch-transitions-disabled #loading.glitch-out,
+body.glitch-transitions-disabled #loading.glitch-out .glitch,
+body.glitch-transitions-disabled .screen.glitch-in,
+body.glitch-transitions-disabled #gameOver.glitch-in,
+body.glitch-transitions-disabled #levelWin.glitch-in {
+    animation: none;
+}
+
+body.glitch-transitions-disabled .screen.glitch-in::after,
+body.glitch-transitions-disabled #gameOver.glitch-in::after,
+body.glitch-transitions-disabled #levelWin.glitch-in::after {
+    content: none;
+    animation: none;
+}
+
 @keyframes loading-glitch-out {
     0% {
         clip-path: inset(0);

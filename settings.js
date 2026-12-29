@@ -1,5 +1,23 @@
 const SETTINGS_STORAGE_KEY = "vexstream-glitch-runner-settings";
 
+function areGlitchTransitionsEnabled() {
+    const effects = document.getElementById("effects");
+    return !effects || effects.checked;
+}
+
+function applyGlitchTransitionSetting() {
+    document.body.classList.toggle(
+        "glitch-transitions-disabled",
+        !areGlitchTransitionsEnabled()
+    );
+
+    if (!areGlitchTransitionsEnabled()) {
+        document.querySelectorAll(".glitch-in, .glitch-out").forEach(element => {
+            element.classList.remove("glitch-in", "glitch-out");
+        });
+    }
+}
+
 function readSavedSettings() {
     try {
         const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -58,11 +76,15 @@ function restoreSettings() {
 }
 
 restoreSettings();
+applyGlitchTransitionSetting();
 setSfxVolume(document.getElementById("sfxVolume").value);
 setMusicVolume(document.getElementById("musicVolume").value);
 
 ["sound", "music", "difficulty", "quality", "effects"].forEach(id => {
-    document.getElementById(id).addEventListener("change", saveSettings);
+    document.getElementById(id).addEventListener("change", () => {
+        saveSettings();
+        if (id === "effects") applyGlitchTransitionSetting();
+    });
 });
 ["sfxVolume", "musicVolume"].forEach(id => {
     document.getElementById(id).addEventListener("input", saveSettings);
