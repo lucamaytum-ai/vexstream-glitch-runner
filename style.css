@@ -770,6 +770,10 @@ select, input {
     touch-action: none;
 }
 
+#game > .glitch {
+    z-index: 1;
+}
+
 .hud {
     position: absolute;
     top: 15px;
