@@ -54,10 +54,12 @@ resize();
 function showScreen(id) {
     SFX.click();
     document.querySelectorAll(".screen").forEach(s => {
-        s.classList.remove("active");
+        s.classList.remove("active", "glitch-in");
     });
 
-    document.getElementById(id).classList.add("active");
+    const screen = document.getElementById(id);
+    screen.classList.add("active");
+    playGlitchIn(screen);
 
     if (id !== "game") {
         running = false;
@@ -65,6 +67,12 @@ function showScreen(id) {
         deathAnimationActive = false;
         cancelAnimationFrame(animation);
     }
+}
+
+function playGlitchIn(element) {
+    element.classList.remove("glitch-in");
+    void element.offsetWidth;
+    element.classList.add("glitch-in");
 }
 
 let settingsReturnScreen = "menu";
@@ -88,6 +96,7 @@ function openSettings(returnScreen) {
         SFX.pause();
         document.getElementById("pauseBtn").textContent = "RESUME";
         settings.classList.add("active");
+        playGlitchIn(settings);
         return;
     }
 
@@ -101,7 +110,12 @@ function closeSettings() {
     }
 
     stopMusicPreview();
-    document.getElementById("settings").classList.remove("active", "pause-overlay");
+    document.getElementById("settings").classList.remove(
+        "active",
+        "pause-overlay",
+        "glitch-in"
+    );
+    playGlitchIn(document.getElementById("game"));
     paused = false;
     SFX.resume();
     document.getElementById("pauseBtn").textContent = "PAUSE";
@@ -153,7 +167,7 @@ function startGame() {
 
     document.getElementById("score").textContent = "0";
     document.getElementById("distance").textContent = "0";
-    document.getElementById("gameOver").classList.remove("show");
+    document.getElementById("gameOver").classList.remove("show", "glitch-in");
 
     running = true;
     lastTime = performance.now();
@@ -426,7 +440,9 @@ function deathAnimationLoop(time) {
     draw();
     if (deathAnimationElapsed >= DEATH_ANIMATION_DURATION) {
         deathAnimationActive = false;
-        document.getElementById("gameOver").classList.add("show");
+        const gameOverScreen = document.getElementById("gameOver");
+        gameOverScreen.classList.add("show");
+        playGlitchIn(gameOverScreen);
         return;
     }
 
@@ -611,6 +627,7 @@ function startLoadingSequence() {
     const progressBar = document.getElementById("loadingProgress");
     const progressFill = document.getElementById("loadingProgressFill");
     const percentageLabel = document.getElementById("loadingPercentage");
+    const statusLabel = document.getElementById("loadingStatus");
     const startTime = performance.now();
     const duration = 2400;
 
@@ -621,14 +638,30 @@ function startLoadingSequence() {
         progressFill.style.width = `${percentage}%`;
         progressBar.setAttribute("aria-valuenow", percentage);
         percentageLabel.textContent = `${percentage}%`;
+        if (percentage === 100) {
+            statusLabel.textContent = "PAYLOAD VERIFIED // OPENING MAIN MENU...";
+        } else if (percentage < 20) {
+            statusLabel.textContent = "CONNECTING TO PAYLOAD SERVER...";
+        } else if (percentage < 65) {
+            statusLabel.textContent = "DOWNLOADING EXECUTABLE...";
+        } else {
+            statusLabel.textContent = "VERIFYING BROWSER PAYLOAD...";
+        }
 
         if (progress < 1) {
             requestAnimationFrame(updateProgress);
             return;
         }
 
-        loadingScreen.classList.remove("active");
-        document.getElementById("menu").classList.add("active");
+        loadingScreen.addEventListener("animationend", function onGlitchEnd(event) {
+            if (event.animationName !== "loading-glitch-out") return;
+            loadingScreen.removeEventListener("animationend", onGlitchEnd);
+            loadingScreen.classList.remove("active", "glitch-out");
+            const menuScreen = document.getElementById("menu");
+            menuScreen.classList.add("active");
+            playGlitchIn(menuScreen);
+        });
+        loadingScreen.classList.add("glitch-out");
     }
 
     requestAnimationFrame(updateProgress);

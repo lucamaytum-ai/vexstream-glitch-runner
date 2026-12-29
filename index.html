@@ -11,18 +11,54 @@
 <body>
 
 <!-- LOADING -->
-<section id="loading" class="screen active" aria-label="Loading game">
+<section id="loading" class="screen active" aria-label="Browser downloading the game payload">
     <div class="glitch"></div>
-    <div class="loading-content">
-        <div class="loading-logo">VEXSTREAM</div>
-        <h1>DOWNLOADING VIRUS</h1>
-        <div class="loading-caption">INITIALIZING GLITCH RUNNER</div>
-        <div id="loadingProgress" class="loading-progress" role="progressbar"
-             aria-label="Download progress" aria-valuemin="0" aria-valuemax="100"
-             aria-valuenow="0">
-            <span id="loadingProgressFill"></span>
+    <div class="browser-window">
+        <div class="browser-chrome">
+            <div class="browser-window-topbar">
+                <div class="browser-window-controls" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+                <div class="browser-tab">
+                    <span class="browser-tab-icon">V</span>
+                    <span>VEXSTREAM DOWNLOAD</span>
+                </div>
+            </div>
+            <div class="browser-address">
+                <span class="browser-lock" aria-hidden="true"></span>
+                <span>https://vexstream.invalid/virus-payload</span>
+            </div>
         </div>
-        <div id="loadingPercentage" class="loading-percentage">0%</div>
+
+        <div class="browser-page">
+            <div class="browser-page-label">VEXSTREAM // PAYLOAD SERVER</div>
+            <div class="loading-logo">VEXSTREAM</div>
+            <h1>DOWNLOADING VIRUS</h1>
+            <div class="loading-caption">Browser payload detected // main menu opens on completion</div>
+
+            <div class="download-package">
+                <div class="download-package-icon" aria-hidden="true">VX</div>
+                <div class="download-package-details">
+                    <strong>glitch_runner.payload</strong>
+                    <span>Browser virus // 48.2 MB</span>
+                </div>
+                <span class="download-package-state">INCOMING</span>
+            </div>
+
+            <div class="download-progress-label">
+                <span>DOWNLOAD PROGRESS</span>
+                <span id="loadingPercentage">0%</span>
+            </div>
+            <div id="loadingProgress" class="loading-progress" role="progressbar"
+                 aria-label="Virus payload download progress" aria-valuemin="0"
+                 aria-valuemax="100" aria-valuenow="0">
+                <span id="loadingProgressFill"></span>
+            </div>
+            <div class="browser-download-status">
+                <span id="loadingStatus">CONNECTING TO PAYLOAD SERVER...</span>
+                <span>OPEN MAIN MENU ON COMPLETE</span>
+            </div>
+        </div>
     </div>
 </section>
 
