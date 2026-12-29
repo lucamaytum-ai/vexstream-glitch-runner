@@ -44,3 +44,16 @@ function debugGrantCollectible(type) {
     collectCollectible(type);
     document.getElementById("score").textContent = score;
 }
+
+function debugSkipToBoss() {
+    if (settingsReturnScreen !== "game" || gameState !== GAME_STATE.PAUSE) return;
+
+    debugCheatsUsed = true;
+    const level = CONFIG.levels[currentLevel - 1];
+    distance = level.winDistance;
+    document.getElementById("distance").textContent = Math.floor(distance);
+
+    pauseReturnState = GAME_STATE.GAME;
+    closeSettings();
+    startBossEncounter();
+}
