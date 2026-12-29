@@ -47,10 +47,13 @@ let deathAnimationActive = false;
 let deathAnimationElapsed = 0;
 let deathAnimationLastTime = 0;
 let playerDead = false;
-let laneChangeTimer = 0;
+let keyboardMovementActive = false;
+let keyboardMovementStartLane = 0;
+let keyboardLastDirection = 0;
 
 const DEATH_ANIMATION_DURATION = 700;
 const DEATH_FRAGMENT_SIZE = 5;
+const KEYBOARD_LANES_PER_FRAME = 0.1;
 
 const player = {
     x: 0,
@@ -260,7 +263,9 @@ function startGame() {
     player.lane = Math.floor(CONFIG.gameplay.laneCount / 2);
     player.x = laneX(player.lane);
     player.y = H - CONFIG.player.bottomOffset;
-    laneChangeTimer = 0;
+    keyboardMovementActive = false;
+    keyboardMovementStartLane = player.lane;
+    keyboardLastDirection = 0;
 
     document.getElementById("score").textContent = "0";
     document.getElementById("distance").textContent = "0";
@@ -594,17 +599,18 @@ function update(dt) {
 
     const keyboardDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (keyboardDirection) {
-        laneChangeTimer -= dt;
-        if (laneChangeTimer <= 0) {
-            player.lane = Math.max(
-                0,
-                Math.min(
-                    CONFIG.gameplay.laneCount - 1,
-                    Math.round(player.lane) + keyboardDirection
-                )
-            );
-            laneChangeTimer = 10;
+        if (!keyboardMovementActive) {
+            keyboardMovementStartLane = Math.round(player.lane);
         }
+        player.lane = Math.max(
+            0,
+            Math.min(
+                CONFIG.gameplay.laneCount - 1,
+                player.lane + keyboardDirection * KEYBOARD_LANES_PER_FRAME * dt
+            )
+        );
+        keyboardLastDirection = keyboardDirection;
+        keyboardMovementActive = true;
     } else if (activeTouchPointerId !== null) {
         const laneWidth = W / CONFIG.gameplay.laneCount;
         player.lane = Math.max(
@@ -614,9 +620,20 @@ function update(dt) {
                 touchLaneOrigin + (touchTargetX - touchJoystickOriginX) / laneWidth
             )
         );
-        laneChangeTimer = 0;
+        keyboardMovementActive = false;
     } else {
-        laneChangeTimer = 0;
+        if (keyboardMovementActive) {
+            let settledLane = Math.round(player.lane);
+            if (settledLane === keyboardMovementStartLane &&
+                player.lane !== keyboardMovementStartLane) {
+                settledLane = keyboardMovementStartLane + keyboardLastDirection;
+            }
+            player.lane = Math.max(
+                0,
+                Math.min(CONFIG.gameplay.laneCount - 1, settledLane)
+            );
+        }
+        keyboardMovementActive = false;
     }
     const laneTargetX = laneX(player.lane);
     player.x += (laneTargetX - player.x) * (1 - Math.pow(0.35, dt));

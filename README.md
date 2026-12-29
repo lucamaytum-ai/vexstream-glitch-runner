@@ -19,10 +19,11 @@ Any run that uses a debug cheat has its final score and distance reported as
 zero. Challenge links and shared score pages therefore contain no valid run
 result, and challenge sharing is disabled.
 Steer with the arrow keys or A/D, or touch and drag horizontally on the
-playfield to use the invisible virtual joystick. Keyboard movement accelerates;
-touch movement responds directly to the joystick without snapping to your finger
-and stops as soon as you lift. Touch steering reaches full speed with a shorter
-drag on narrow screens.
+playfield to use the invisible virtual joystick. Keyboard movement simulates a
+steady analog stick and eases between lanes; even a quick tap settles one lane
+in the pressed direction. Touch movement responds directly to the joystick
+without snapping to your finger and stops as soon as you lift. Touch steering
+reaches full speed with a shorter drag on narrow screens.
 Special-ammo orbs can spawn while the shield is active; shield orbs do not spawn until the shield is used.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.
