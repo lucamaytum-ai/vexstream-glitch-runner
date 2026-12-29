@@ -14,12 +14,30 @@ const GAME_STATE = Object.freeze({
 const GAME_STATE_TRANSITIONS = {
     MENU: ["GAME"],
     GAME: ["BOSS", "DEATH", "MENU", "PAUSE", "WIN"],
-    BOSS: ["DEATH", "MENU", "PAUSE", "WIN"],
-    PAUSE: ["GAME", "MENU"],
+    BOSS: ["GAME", "DEATH", "MENU", "PAUSE", "WIN"],
+    PAUSE: ["GAME", "BOSS", "MENU"],
     DEATH: ["GAME", "MENU"],
     WIN: ["GAME", "MENU"]
 };
+const BOSS_SUBSTATE = Object.freeze({
+    ENTER: "ENTER",
+    LASER: "LASER",
+    RELOAD: "RELOAD",
+    CANNON: "CANNON",
+    DEATH: "DEATH"
+});
+const BOSS_SUBSTATE_TRANSITIONS = {
+    ENTER: ["LASER", "DEATH"],
+    LASER: ["RELOAD", "DEATH"],
+    RELOAD: ["CANNON", "DEATH"],
+    CANNON: ["LASER", "DEATH"],
+    DEATH: []
+};
+const BOSS_STATE = BOSS_SUBSTATE;
 let gameState = GAME_STATE.MENU;
+let bossSubState = BOSS_SUBSTATE.ENTER;
+let bossState = BOSS_SUBSTATE.ENTER;
+let pauseReturnState = GAME_STATE.GAME;
 let score = 0;
 let distance = 0;
 let shieldActive = false;
@@ -114,6 +132,25 @@ function transitionToState(nextState) {
     }
 
     gameState = nextState;
+    if (nextState === GAME_STATE.BOSS) {
+        bossSubState = BOSS_SUBSTATE.ENTER;
+        bossState = BOSS_SUBSTATE.ENTER;
+    }
+}
+
+function transitionToBossSubState(nextState) {
+    if (!Object.values(BOSS_SUBSTATE).includes(nextState)) {
+        throw new Error(`Unknown boss sub-state: ${nextState}`);
+    }
+    if (nextState === bossSubState) return;
+    if (!BOSS_SUBSTATE_TRANSITIONS[bossSubState].includes(nextState)) {
+        throw new Error(
+            `Invalid boss sub-state transition: ${bossSubState} -> ${nextState}`
+        );
+    }
+
+    bossSubState = nextState;
+    bossState = nextState;
 }
 
 function playGlitchIn(element) {
@@ -140,6 +177,7 @@ function openSettings(returnScreen) {
     document.getElementById("debugOpenButton").hidden = !isPauseMenu;
 
     if (isPauseMenu) {
+        pauseReturnState = gameState;
         transitionToState(GAME_STATE.PAUSE);
         cancelAnimationFrame(animation);
         backgroundMusic.pause();
@@ -166,7 +204,7 @@ function closeSettings() {
         "glitch-in"
     );
     playGlitchIn(document.getElementById("game"));
-    transitionToState(GAME_STATE.GAME);
+    transitionToState(pauseReturnState);
     SFX.resume();
     document.getElementById("pauseBtn").textContent = "PAUSE";
     startBackgroundMusic();
@@ -234,6 +272,8 @@ function startGame() {
     startBackgroundMusic();
     showScreen("game");
     transitionToState(GAME_STATE.GAME);
+    bossSubState = BOSS_SUBSTATE.ENTER;
+    bossState = BOSS_SUBSTATE.ENTER;
     document.getElementById("pauseBtn").textContent = "PAUSE";
 
     score = 0;
@@ -366,7 +406,9 @@ function fire() {
 }
 
 function togglePause() {
-    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.PAUSE) return;
+    if (gameState !== GAME_STATE.GAME &&
+        gameState !== GAME_STATE.BOSS &&
+        gameState !== GAME_STATE.PAUSE) return;
 
     if (gameState === GAME_STATE.PAUSE) {
         closeSettings();
@@ -477,13 +519,16 @@ function hitObstacle(obstacle, awardPoints) {
 }
 
 function gameOver() {
-    if (gameState !== GAME_STATE.GAME) return;
+    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) return;
     keys.fire = false;
     keys.touchFire = false;
 
     stopBackgroundMusic();
     SFX.hit();
     setTimeout(() => SFX.gameOver(), CONFIG.audio.gameOverDelay);
+    if (gameState === GAME_STATE.BOSS) {
+        transitionToBossSubState(BOSS_SUBSTATE.DEATH);
+    }
     transitionToState(GAME_STATE.DEATH);
     cancelAnimationFrame(animation);
 
