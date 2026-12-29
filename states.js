@@ -46,6 +46,8 @@ let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
 let projectiles = [];
+let boss = null;
+let bossProjectiles = [];
 let particles = [];
 let scorePopups = [];
 let lastTime = 0;
@@ -97,6 +99,15 @@ function resize() {
     collectibles.forEach(orb => {
         orb.x = laneX(orb.lane);
     });
+    if (boss) {
+        boss.width = Math.min(
+            player.size * CONFIG.boss.widthInPlayerSizes,
+            W * 0.88
+        );
+        boss.height = boss.width * CONFIG.boss.heightRatio;
+        boss.x = (W - boss.width) / 2;
+        boss.targetY = Math.max(24, H * 0.05);
+    }
 }
 
 window.addEventListener("resize", resize);

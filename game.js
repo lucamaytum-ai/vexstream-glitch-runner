@@ -55,7 +55,8 @@ function collectCollectible(type) {
 }
 
 function fire() {
-    if (gameState !== GAME_STATE.GAME || ammoCount === 0 || reloadTimer > 0) return;
+    if ((gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) ||
+        ammoCount === 0 || reloadTimer > 0) return;
 
     SFX.weapon(ammoTypeId);
 
@@ -68,6 +69,13 @@ function fire() {
             o.y + o.size > 0 &&
             o.y < player.y - player.size
         ).forEach(o => hitObstacle(o, true));
+        if (gameState === GAME_STATE.BOSS &&
+            boss && bossSubState !== BOSS_SUBSTATE.ENTER &&
+            player.x + ammoType.projectileWidth / 2 > boss.x &&
+            player.x - ammoType.projectileWidth / 2 < boss.x + boss.width &&
+            boss.y + boss.height > 0) {
+            hitBoss();
+        }
     } else {
         projectiles.push({
             x: player.x,
@@ -139,6 +147,160 @@ function spawnOrb() {
             ? "shield"
             : "specialAmmo"
     });
+}
+
+function startBossEncounter() {
+    if (gameState !== GAME_STATE.GAME) return;
+
+    obstacles = [];
+    collectibles = [];
+    bossProjectiles = [];
+    boss = {
+        x: 0,
+        y: -Math.min(W * 0.88, player.size * CONFIG.boss.widthInPlayerSizes) *
+            CONFIG.boss.heightRatio,
+        width: Math.min(
+            player.size * CONFIG.boss.widthInPlayerSizes,
+            W * 0.88
+        ),
+        height: 0,
+        targetY: Math.max(24, H * 0.05),
+        health: CONFIG.boss.health,
+        maxHealth: CONFIG.boss.health,
+        phaseTimer: 0
+    };
+    boss.height = boss.width * CONFIG.boss.heightRatio;
+    boss.x = (W - boss.width) / 2;
+    transitionToState(GAME_STATE.BOSS);
+}
+
+function spawnBossCannonShots() {
+    const cannonOffset = boss.width * 0.075;
+    const targetAngleLeft = Math.atan2(
+        player.y - (boss.y + boss.height),
+        player.x - (boss.x + boss.width / 2 - cannonOffset)
+    );
+    const targetAngleRight = Math.atan2(
+        player.y - (boss.y + boss.height),
+        player.x - (boss.x + boss.width / 2 + cannonOffset)
+    );
+
+    [targetAngleLeft, targetAngleRight].forEach((angle, index) => {
+        const x = boss.x + boss.width / 2 +
+            (index === 0 ? -cannonOffset : cannonOffset);
+        bossProjectiles.push({
+            x,
+            y: boss.y + boss.height,
+            velocityX: Math.cos(angle) * CONFIG.boss.cannonProjectileSpeed,
+            velocityY: Math.sin(angle) * CONFIG.boss.cannonProjectileSpeed,
+            size: Math.max(10, player.size * 0.55)
+        });
+    });
+}
+
+function updateBoss(dt) {
+    if (!boss) return;
+    boss.phaseTimer += dt;
+
+    if (bossSubState === BOSS_SUBSTATE.ENTER) {
+        boss.y = Math.min(
+            boss.targetY,
+            boss.y + CONFIG.boss.enterSpeed * dt
+        );
+        if (boss.y >= boss.targetY) {
+            boss.phaseTimer = 0;
+            transitionToBossSubState(BOSS_SUBSTATE.LASER);
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.LASER) {
+        if (boss.phaseTimer >=
+            CONFIG.boss.laserChargeFrames + CONFIG.boss.laserActiveFrames) {
+            boss.phaseTimer = 0;
+            boss.laserHitThisCycle = false;
+            transitionToBossSubState(BOSS_SUBSTATE.RELOAD);
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.RELOAD) {
+        if (boss.phaseTimer >= CONFIG.boss.reloadFrames) {
+            boss.phaseTimer = 0;
+            transitionToBossSubState(BOSS_SUBSTATE.CANNON);
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.CANNON) {
+        if (boss.phaseTimer >= CONFIG.boss.cannonFireFrames[0] &&
+            !boss.firstCannonVolleyFired) {
+            spawnBossCannonShots();
+            boss.firstCannonVolleyFired = true;
+        }
+        if (boss.phaseTimer >= CONFIG.boss.cannonFireFrames[1] &&
+            !boss.secondCannonVolleyFired) {
+            spawnBossCannonShots();
+            boss.secondCannonVolleyFired = true;
+        }
+        if (boss.phaseTimer >= CONFIG.boss.cannonPhaseFrames) {
+            boss.phaseTimer = 0;
+            boss.firstCannonVolleyFired = false;
+            boss.secondCannonVolleyFired = false;
+            transitionToBossSubState(BOSS_SUBSTATE.LASER);
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.DEATH &&
+        boss.phaseTimer >= CONFIG.boss.deathFrames) {
+        completeLevel(CONFIG.levels[currentLevel - 1]);
+        return;
+    }
+
+    const laserIsActive = bossSubState === BOSS_SUBSTATE.LASER &&
+        boss.phaseTimer >= CONFIG.boss.laserChargeFrames;
+    if (laserIsActive && !boss.laserHitThisCycle) {
+        const laserWidth = Math.max(12, player.size * 0.65);
+        const laserXs = [
+            boss.x + boss.width * 0.12,
+            boss.x + boss.width * 0.88
+        ];
+        if (laserXs.some(laserX =>
+            Math.abs(player.x - laserX) < player.size + laserWidth / 2
+        ) && !invincibilityEnabled) {
+            boss.laserHitThisCycle = true;
+            if (shieldActive) {
+                shieldActive = false;
+            } else {
+                gameOver();
+                return;
+            }
+        }
+    }
+
+    bossProjectiles.forEach(projectile => {
+        projectile.x += projectile.velocityX * dt;
+        projectile.y += projectile.velocityY * dt;
+        const hit = Math.abs(player.x - projectile.x) <
+                player.size + projectile.size / 2 &&
+            Math.abs(player.y - projectile.y) <
+                player.size + projectile.size / 2;
+        if (hit && !invincibilityEnabled) {
+            if (shieldActive) {
+                shieldActive = false;
+                projectile.hit = true;
+            } else {
+                gameOver();
+            }
+        }
+    });
+    bossProjectiles = bossProjectiles.filter(projectile =>
+        !projectile.hit &&
+        projectile.y < H + projectile.size &&
+        projectile.x > -projectile.size &&
+        projectile.x < W + projectile.size
+    );
+}
+
+function hitBoss() {
+    if (!boss || bossSubState === BOSS_SUBSTATE.ENTER ||
+        bossSubState === BOSS_SUBSTATE.DEATH) return;
+
+    boss.health = Math.max(0, boss.health - 1);
+    if (boss.health === 0) {
+        boss.phaseTimer = 0;
+        bossProjectiles = [];
+        transitionToBossSubState(BOSS_SUBSTATE.DEATH);
+    }
 }
 
 function spawnObstacleExplosion(obstacle) {
@@ -267,7 +429,7 @@ function gameOver() {
 }
 
 function completeLevel(level) {
-    if (gameState !== GAME_STATE.GAME) return;
+    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) return;
 
     keys.fire = false;
     keys.touchFire = false;
@@ -316,7 +478,7 @@ function deathAnimationLoop(time) {
 }
 
 function loop(time) {
-    if (gameState !== GAME_STATE.GAME) return;
+    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) return;
 
     const dt = Math.min(
         (time - lastTime) / CONFIG.gameplay.dtFrameScale,
@@ -327,7 +489,9 @@ function loop(time) {
     update(dt);
     draw();
 
-    if (gameState === GAME_STATE.GAME) animation = requestAnimationFrame(loop);
+    if (gameState === GAME_STATE.GAME || gameState === GAME_STATE.BOSS) {
+        animation = requestAnimationFrame(loop);
+    }
 }
 
 function update(dt) {
@@ -405,22 +569,24 @@ function update(dt) {
         fire();
     }
 
-    spawnTimer += dt;
-    // Obstacles arrive more frequently, especially at higher scores.
-    const spawnInterval = Math.max(
-        CONFIG.spawning.spawnIntervalMinimum,
-        CONFIG.spawning.spawnIntervalBase -
-            score / CONFIG.spawning.spawnIntervalScoreFactor
-    );
-    if (spawnTimer > spawnInterval / multiplier) {
-        spawnObstacle();
-        spawnTimer = 0;
-    }
+    if (gameState === GAME_STATE.GAME) {
+        spawnTimer += dt;
+        // Obstacles arrive more frequently, especially at higher scores.
+        const spawnInterval = Math.max(
+            CONFIG.spawning.spawnIntervalMinimum,
+            CONFIG.spawning.spawnIntervalBase -
+                score / CONFIG.spawning.spawnIntervalScoreFactor
+        );
+        if (spawnTimer > spawnInterval / multiplier) {
+            spawnObstacle();
+            spawnTimer = 0;
+        }
 
-    orbTimer += dt;
-    if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
-        spawnOrb();
-        orbTimer = 0;
+        orbTimer += dt;
+        if (orbTimer > CONFIG.spawning.orbSpawnInterval) {
+            spawnOrb();
+            orbTimer = 0;
+        }
     }
 
     obstacles.forEach(o => {
@@ -438,6 +604,14 @@ function update(dt) {
         );
         if (struckObstacle) {
             hitObstacle(struckObstacle, true);
+            projectile.hit = true;
+        } else if (gameState === GAME_STATE.BOSS &&
+            boss && bossSubState !== BOSS_SUBSTATE.ENTER &&
+            projectile.x + projectile.width / 2 > boss.x &&
+            projectile.x - projectile.width / 2 < boss.x + boss.width &&
+            projectile.y < boss.y + boss.height &&
+            projectile.y + projectile.height > boss.y) {
+            hitBoss();
             projectile.hit = true;
         }
     });
@@ -497,9 +671,16 @@ function update(dt) {
         !o.collected
     );
 
+    if (gameState === GAME_STATE.BOSS) updateBoss(dt);
+
     const level = CONFIG.levels[currentLevel - 1];
-    distance += CONFIG.gameplay.distancePerFrame * level.distanceScale * dt;
+    if (gameState === GAME_STATE.GAME) {
+        distance += CONFIG.gameplay.distancePerFrame * level.distanceScale * dt;
+    }
     document.getElementById("score").textContent = score;
     document.getElementById("distance").textContent = Math.floor(distance);
-    if (distance >= level.winDistance) completeLevel(level);
+    if (gameState === GAME_STATE.GAME && distance >= level.winDistance) {
+        distance = level.winDistance;
+        startBossEncounter();
+    }
 }

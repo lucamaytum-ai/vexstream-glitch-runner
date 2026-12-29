@@ -45,6 +45,19 @@ const CONFIG = Object.freeze({
         spawnIntervalMinimum: 24,
         spawnIntervalScoreFactor: 50
     },
+    boss: {
+        widthInPlayerSizes: 20,
+        heightRatio: 0.36,
+        enterSpeed: 0.8,
+        health: 36,
+        laserChargeFrames: 45,
+        laserActiveFrames: 42,
+        reloadFrames: 65,
+        cannonPhaseFrames: 120,
+        cannonFireFrames: [30, 80],
+        cannonProjectileSpeed: 5.5,
+        deathFrames: 90
+    },
     collision: {
         obstacleOffscreenMargin: 60,
         collectibleOffscreenMargin: 40
@@ -62,7 +75,12 @@ const CONFIG = Object.freeze({
         orbColor: "#55ff68",
         shieldOrbColor: "#00d9ff",
         orbInner: "#ffffff",
-        projectileColor: "#fff2a6"
+        projectileColor: "#fff2a6",
+        bossHull: "#080809",
+        bossPanel: "#171719",
+        bossHighlight: "#303034",
+        bossLaser: "#ff263b",
+        bossProjectile: "#ff6a1a"
     },
     rendering: {
         playerShadowBlur: 25,

@@ -96,6 +96,102 @@ function drawObstacles() {
     });
 }
 
+function drawBoss() {
+    if (!boss) return;
+
+    const sideLasersActive = bossSubState === BOSS_SUBSTATE.LASER &&
+        boss.phaseTimer >= CONFIG.boss.laserChargeFrames;
+    const laserWidth = Math.max(12, player.size * 0.65);
+    const laserXs = [
+        boss.x + boss.width * 0.12,
+        boss.x + boss.width * 0.88
+    ];
+
+    if (bossSubState === BOSS_SUBSTATE.LASER) {
+        laserXs.forEach(laserX => {
+            ctx.strokeStyle = sideLasersActive
+                ? Colors.bossLaser
+                : "rgba(255, 38, 59, 0.35)";
+            ctx.lineWidth = sideLasersActive ? laserWidth : 2;
+            ctx.shadowBlur = sideLasersActive ? 22 : 0;
+            ctx.shadowColor = Colors.bossLaser;
+            ctx.beginPath();
+            ctx.moveTo(laserX, boss.y + boss.height);
+            ctx.lineTo(laserX, H);
+            ctx.stroke();
+        });
+    }
+
+    bossProjectiles.forEach(projectile => {
+        ctx.fillStyle = Colors.bossProjectile;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = Colors.bossProjectile;
+        ctx.fillRect(
+            projectile.x - projectile.size / 2,
+            projectile.y - projectile.size / 2,
+            projectile.size,
+            projectile.size
+        );
+    });
+
+    const x = boss.x;
+    const y = boss.y;
+    const width = boss.width;
+    const height = boss.height;
+    ctx.shadowBlur = 24;
+    ctx.shadowColor = "#ff001e";
+    ctx.fillStyle = Colors.bossHull;
+    ctx.fillRect(x + width * 0.17, y + height * 0.23, width * 0.66, height * 0.62);
+    ctx.fillRect(x + width * 0.31, y + height * 0.08, width * 0.38, height * 0.25);
+    ctx.fillRect(x + width * 0.04, y + height * 0.36, width * 0.24, height * 0.34);
+    ctx.fillRect(x + width * 0.72, y + height * 0.36, width * 0.24, height * 0.34);
+    ctx.fillRect(x + width * 0.1, y + height * 0.68, width * 0.32, height * 0.16);
+    ctx.fillRect(x + width * 0.58, y + height * 0.68, width * 0.32, height * 0.16);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = Colors.bossPanel;
+    ctx.fillRect(x + width * 0.25, y + height * 0.3, width * 0.5, height * 0.36);
+    ctx.fillRect(x + width * 0.42, y + height * 0.04, width * 0.16, height * 0.38);
+    ctx.fillRect(x + width * 0.08, y + height * 0.42, width * 0.18, height * 0.12);
+    ctx.fillRect(x + width * 0.74, y + height * 0.42, width * 0.18, height * 0.12);
+    ctx.fillStyle = Colors.bossHighlight;
+    ctx.fillRect(x + width * 0.32, y + height * 0.44, width * 0.36, height * 0.06);
+
+    const cannonWidth = width * 0.07;
+    const cannonHeight = height * 0.32;
+    [-1, 1].forEach(side => {
+        const cannonX = x + width / 2 + side * width * 0.075 - cannonWidth / 2;
+        ctx.fillStyle = Colors.bossHull;
+        ctx.fillRect(cannonX, y + height * 0.62, cannonWidth, cannonHeight);
+        ctx.fillStyle = Colors.bossHighlight;
+        ctx.fillRect(
+            cannonX + cannonWidth * 0.28,
+            y + height * 0.7,
+            cannonWidth * 0.44,
+            cannonHeight * 0.55
+        );
+    });
+
+    const healthWidth = width * 0.72;
+    const healthX = x + (width - healthWidth) / 2;
+    const healthY = y + height + 12;
+    ctx.fillStyle = "#1a1a1a";
+    ctx.fillRect(healthX, healthY, healthWidth, 7);
+    ctx.fillStyle = Colors.bossLaser;
+    ctx.fillRect(
+        healthX,
+        healthY,
+        healthWidth * (boss.health / boss.maxHealth),
+        7
+    );
+
+    ctx.fillStyle = "#d8d8d8";
+    ctx.font = "bold 11px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`MOTHERSHIP // ${bossSubState}`, W / 2, healthY + 22);
+    ctx.shadowBlur = 0;
+}
+
 function drawOrbs() {
     collectibles.forEach(o => {
         const orbColor = o.type === "shield"
@@ -186,6 +282,7 @@ function draw() {
     drawBackground();
     drawOrbs();
     drawObstacles();
+    drawBoss();
     drawProjectiles();
     drawParticles();
     drawScorePopups();
