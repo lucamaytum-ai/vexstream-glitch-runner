@@ -103,24 +103,17 @@ function drawBoss() {
     const laserFiring = bossSubState === BOSS_SUBSTATE.LASER &&
         boss.laserBeamTimer > 0;
     const laserAmmoType = AMMO_TYPES[CONFIG.boss.laserAmmoType];
-    const laserXs = [
-        boss.x + boss.width * 0.12,
-        boss.x + boss.width * 0.88
-    ];
-
     if (laserCharging || laserFiring) {
-        laserXs.forEach(laserX => {
-            ctx.strokeStyle = laserAmmoType.projectileColor;
-            ctx.globalAlpha = laserFiring ? 1 : 0.35;
-            ctx.lineWidth = laserAmmoType.projectileWidth;
-            ctx.lineCap = "butt";
-            ctx.shadowBlur = laserFiring ? 12 : 0;
-            ctx.shadowColor = laserAmmoType.projectileColor;
-            ctx.beginPath();
-            ctx.moveTo(laserX, boss.y + (boss.height - 100));
-            ctx.lineTo(laserX, H);
-            ctx.stroke();
-        });
+        ctx.strokeStyle = laserAmmoType.projectileColor;
+        ctx.globalAlpha = laserFiring ? 1 : 0.35;
+        ctx.lineWidth = laserAmmoType.projectileWidth;
+        ctx.lineCap = "butt";
+        ctx.shadowBlur = laserFiring ? 12 : 0;
+        ctx.shadowColor = laserAmmoType.projectileColor;
+        ctx.beginPath();
+        ctx.moveTo(boss.laserTargetX, boss.y + boss.height * 0.85);
+        ctx.lineTo(boss.laserTargetX, H);
+        ctx.stroke();
         ctx.globalAlpha = 1;
     }
 
