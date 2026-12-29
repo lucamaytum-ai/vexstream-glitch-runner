@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vexstream - Run Score</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="score-page">
+        <div class="glitch" aria-hidden="true"></div>
+        <section class="score-card" aria-labelledby="scorePageHeading">
+            <div class="logo">VEXSTREAM</div>
+            <p class="score-page-eyebrow">GLITCH RUNNER // SCORE REPORT</p>
+            <h1 id="scorePageHeading">RUN COMPLETE</h1>
+            <p id="scorePageMessage" class="score-page-message"></p>
+
+            <div class="score-results">
+                <div>
+                    <span>FINAL SCORE</span>
+                    <strong id="sharedScore">--</strong>
+                </div>
+                <div>
+                    <span>DISTANCE</span>
+                    <strong><span id="sharedDistance">--</span>m</strong>
+                </div>
+            </div>
+
+            <div class="score-page-actions">
+                <button id="shareScorePage" class="primary" type="button">SHARE SCORE</button>
+                <a href="./index.html">PLAY AGAIN</a>
+            </div>
+        </section>
+    </main>
+    <script src="score-page.js"></script>
+</body>
+</html>
