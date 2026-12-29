@@ -8,6 +8,8 @@ special ammo type. Laser ammo uses a depleting energy bar; machine gun ammo has
 a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
+Game state, UI/settings controls, debug actions, and gameplay logic are separated
+into `states.js`, `ui.js`, `debug.js`, and `game.js`.
 Laser and machine gun fire repeatedly while Space or touch is held; adjust their
 `fireInterval` values there to change their fire rates. The laser flashes briefly
 for each shot.
