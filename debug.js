@@ -49,7 +49,7 @@ function debugSkipToBoss() {
     if (settingsReturnScreen !== "game" || gameState !== GAME_STATE.PAUSE) return;
 
     debugCheatsUsed = true;
-    const level = CONFIG.levels[currentLevel - 1];
+    const level = getLevelConfig(currentLevel);
     distance = level.winDistance;
     document.getElementById("distance").textContent = Math.floor(distance);
 

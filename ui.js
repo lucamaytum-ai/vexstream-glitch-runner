@@ -88,9 +88,7 @@ function settingsBack() {
 }
 
 function startGame(levelNumber = 1) {
-    if (!CONFIG.levels[levelNumber - 1]) {
-        throw new Error(`Unknown level: ${levelNumber}`);
-    }
+    getLevelConfig(levelNumber);
 
     stopMusicPreview();
     SFX.start();

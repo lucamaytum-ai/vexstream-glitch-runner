@@ -1,17 +1,19 @@
 const scorePageParams = new URLSearchParams(location.search);
 
-function readScoreValue(parameter) {
+function readScoreValue(parameter, minimum = 0) {
     const rawValue = scorePageParams.get(parameter);
     if (rawValue === null || rawValue.trim() === "") return null;
 
     const value = Number(rawValue);
-    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+    return Number.isSafeInteger(value) && value >= minimum ? value : null;
 }
 
 const sharedScore = readScoreValue("score");
 const sharedDistance = readScoreValue("distance");
+const sharedLevel = readScoreValue("level", 1);
 const hasValidScore = sharedScore !== null;
 const hasValidDistance = sharedDistance !== null;
+const hasValidLevel = sharedLevel !== null;
 const publicScorePageUrl =
     "https://lucamaytum-ai.github.io/vexstream-glitch-runner/score.html";
 
@@ -21,20 +23,29 @@ document.getElementById("sharedScore").textContent = hasValidScore
 document.getElementById("sharedDistance").textContent = hasValidDistance
     ? sharedDistance.toLocaleString()
     : "--";
+document.getElementById("sharedLevel").textContent = hasValidLevel
+    ? sharedLevel.toLocaleString()
+    : "--";
 
 const scorePageMessage = document.getElementById("scorePageMessage");
 if (!hasValidScore || !hasValidDistance) {
     scorePageMessage.textContent = "This score link is missing a valid run result.";
 } else if (scorePageParams.has("opponent")) {
-    scorePageMessage.textContent =
-        `${scorePageParams.get("opponent")} challenged you to beat this run.`;
+    scorePageMessage.textContent = hasValidLevel
+        ? `${scorePageParams.get("opponent")} reached level ${sharedLevel} and challenged you to beat this run.`
+        : `${scorePageParams.get("opponent")} challenged you to beat this run.`;
 } else {
-    scorePageMessage.textContent = "Can you outlast this run?";
+    scorePageMessage.textContent = hasValidLevel
+        ? `Can you reach level ${sharedLevel}?`
+        : "Can you outlast this run?";
 }
 
 async function shareScorePage() {
+    const levelShareText = hasValidLevel
+        ? `, and reached level ${sharedLevel}`
+        : "";
     const scoreText = hasValidScore && hasValidDistance
-        ? `I scored ${sharedScore} points and reached ${sharedDistance}m in Vexstream Glitch Runner! Can you beat me?`
+        ? `I scored ${sharedScore} points, reached ${sharedDistance}m${levelShareText} in Vexstream Glitch Runner! Can you beat me?`
         : "Play Vexstream Glitch Runner!";
     const shareUrl = location.hostname === "lucamaytum-ai.github.io"
         ? new URL(location.href)
@@ -48,6 +59,11 @@ async function shareScorePage() {
         shareUrl.searchParams.set("distance", sharedDistance);
     } else {
         shareUrl.searchParams.delete("distance");
+    }
+    if (hasValidLevel) {
+        shareUrl.searchParams.set("level", sharedLevel);
+    } else {
+        shareUrl.searchParams.delete("level");
     }
     if (scorePageParams.has("opponent")) {
         shareUrl.searchParams.set("opponent", scorePageParams.get("opponent"));

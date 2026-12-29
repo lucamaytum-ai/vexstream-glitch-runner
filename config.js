@@ -109,6 +109,14 @@ const CONFIG = Object.freeze({
     }
 });
 
+function getLevelConfig(levelNumber) {
+    if (!Number.isSafeInteger(levelNumber) || levelNumber < 1) {
+        throw new Error(`Unknown level: ${levelNumber}`);
+    }
+
+    return CONFIG.levels[Math.min(levelNumber - 1, CONFIG.levels.length - 1)];
+}
+
 const GameConfig = CONFIG;
 const Colors = CONFIG.colors;
 const IsDebug = true;

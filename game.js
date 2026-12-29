@@ -281,7 +281,7 @@ function updateBoss(dt) {
     } else if (bossSubState === BOSS_SUBSTATE.RETREAT) {
         boss.y -= CONFIG.boss.retreatSpeed * dt;
         if (boss.y + boss.height < 0) {
-            completeLevel(CONFIG.levels[currentLevel - 1]);
+            completeLevel(getLevelConfig(currentLevel));
             return;
         }
     }
@@ -333,7 +333,8 @@ function updateBoss(dt) {
 
 function hitBoss(impactX, impactY) {
     if (!boss || bossSubState === BOSS_SUBSTATE.ENTER ||
-        bossSubState === BOSS_SUBSTATE.DEATH) return;
+        bossSubState === BOSS_SUBSTATE.DEATH ||
+        bossSubState === BOSS_SUBSTATE.RETREAT) return;
 
     if (boss.shieldHealth > 0) {
         boss.shieldHealth = Math.max(0, boss.shieldHealth - 1);
@@ -508,11 +509,9 @@ function completeLevel(level) {
     distance = level.winDistance;
     document.getElementById("distance").textContent = Math.floor(distance);
     document.getElementById("levelWinDistance").textContent = Math.floor(distance);
-    const hasNextLevel = currentLevel < CONFIG.levels.length;
-    document.getElementById("nextLevelButton").hidden = !hasNextLevel;
-    document.getElementById("levelWinTitle").textContent = hasNextLevel
-        ? `LEVEL ${currentLevel} COMPLETE`
-        : "ALL LEVELS COMPLETE";
+    document.getElementById("nextLevelButton").hidden = false;
+    document.getElementById("levelWinTitle").textContent =
+        `LEVEL ${currentLevel} COMPLETE`;
     stopBackgroundMusic();
     transitionToState(GAME_STATE.WIN);
 
@@ -745,7 +744,7 @@ function update(dt) {
 
     if (gameState === GAME_STATE.BOSS) updateBoss(dt);
 
-    const level = CONFIG.levels[currentLevel - 1];
+    const level = getLevelConfig(currentLevel);
     if (gameState === GAME_STATE.GAME) {
         distance += CONFIG.gameplay.distancePerFrame * level.distanceScale * dt;
     }
