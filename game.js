@@ -480,6 +480,8 @@ function update(dt) {
     const targetVelocity = inputDirection * player.speed;
     if (keyboardDirection === 0 && activeTouchPointerId !== null) {
         player.velocityX = targetVelocity;
+    } else if (keyboardDirection === 0 && touchMovementStopped) {
+        player.velocityX = 0;
     } else {
         const reversing = player.velocityX * targetVelocity < 0;
         const rate = inputDirection === 0 || reversing
@@ -489,8 +491,18 @@ function update(dt) {
         player.velocityX += Math.sign(velocityDelta) *
             Math.min(Math.abs(velocityDelta), rate * dt);
     }
+    touchMovementStopped = false;
 
-    player.x += player.velocityX * dt;
+    let nextPlayerX = player.x + player.velocityX * dt;
+    if (keyboardDirection === 0 && activeTouchPointerId !== null) {
+        if (touchDirection > 0) {
+            nextPlayerX = Math.min(nextPlayerX, touchTargetX);
+        } else if (touchDirection < 0) {
+            nextPlayerX = Math.max(nextPlayerX, touchTargetX);
+        }
+    }
+
+    player.x = nextPlayerX;
     if (player.x < player.size || player.x > W - player.size) {
         player.x = Math.max(player.size, Math.min(W - player.size, player.x));
         player.velocityX = 0;

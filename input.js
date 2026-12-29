@@ -1,8 +1,11 @@
 let keys = {};
 let activeTouchPointerId = null;
 let touchJoystickOriginX = 0;
+let touchTargetX = 0;
 let touchDirection = 0;
-const TOUCH_JOYSTICK_RADIUS = 60;
+let touchMovementStopped = false;
+const TOUCH_JOYSTICK_MIN_RADIUS = 36;
+const TOUCH_JOYSTICK_MAX_RADIUS = 60;
 
 for (const eventName of ["contextmenu", "selectstart", "dragstart", "copy"]) {
     document.addEventListener(eventName, event => event.preventDefault());
@@ -76,9 +79,14 @@ const gameCanvas = document.getElementById("gameCanvas");
 
 function updateTouchJoystick(e) {
     const displacement = e.clientX - touchJoystickOriginX;
+    touchTargetX = e.clientX;
+    const radius = Math.max(
+        TOUCH_JOYSTICK_MIN_RADIUS,
+        Math.min(TOUCH_JOYSTICK_MAX_RADIUS, window.innerWidth * 0.14)
+    );
     touchDirection = Math.max(
         -1,
-        Math.min(1, displacement / TOUCH_JOYSTICK_RADIUS)
+        Math.min(1, displacement / radius)
     );
 }
 
@@ -87,7 +95,9 @@ gameCanvas.addEventListener("pointerdown", e => {
     if (e.pointerType === "touch" && activeTouchPointerId === null) {
         activeTouchPointerId = e.pointerId;
         touchJoystickOriginX = e.clientX;
+        touchTargetX = e.clientX;
         touchDirection = 0;
+        touchMovementStopped = false;
         gameCanvas.setPointerCapture(e.pointerId);
     }
 
@@ -104,6 +114,7 @@ function stopTouchMovement(e) {
     if (e.pointerId === activeTouchPointerId) {
         activeTouchPointerId = null;
         touchDirection = 0;
+        touchMovementStopped = true;
     }
 }
 

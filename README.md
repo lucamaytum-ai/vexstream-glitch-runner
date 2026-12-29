@@ -12,7 +12,9 @@ Audio, difficulty, and graphics settings are saved in the browser and shared
 between the settings screen and pause menu.
 Steer with the arrow keys or A/D, or touch and drag horizontally on the
 playfield to use the invisible virtual joystick. Keyboard movement accelerates;
-touch movement responds directly to the joystick without snapping to your finger.
+touch movement responds directly to the joystick without snapping to your finger
+and stops as soon as you lift. Touch steering reaches full speed with a shorter
+drag on narrow screens.
 Special-ammo orbs can spawn while the shield is active; shield orbs do not spawn until the shield is used.
 Distance increases as you run. Shooting an obstacle awards points based on its size;
 shield destruction does not award points.
