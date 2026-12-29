@@ -177,6 +177,7 @@ function startBossEncounter() {
         targetX: (W - width) / 2,
         movementTargetY: -height * 0.4,
         nextMoveFrame: 0,
+        nextCannonSide: -1,
         laserTargetX: player.x
     };
     boss.x = (W - boss.width) / 2;
@@ -189,16 +190,15 @@ function spawnBossCannonShots() {
     const cannonOffset = boss.width * 0.075;
 
     SFX.weapon(CONFIG.boss.cannonAmmoType);
-    [-1, 1].forEach(side => {
-        bossProjectiles.push({
-            x: boss.x + boss.width / 2 + side * cannonOffset,
-            y: boss.y + boss.height * 0.94,
-            speed: ammoType.projectileSpeed,
-            width: ammoType.projectileWidth,
-            height: ammoType.projectileHeight,
-            color: ammoType.projectileColor
-        });
+    bossProjectiles.push({
+        x: boss.x + boss.width / 2 + boss.nextCannonSide * cannonOffset,
+        y: boss.y + boss.height * 0.94,
+        speed: ammoType.projectileSpeed,
+        width: ammoType.projectileWidth,
+        height: ammoType.projectileHeight,
+        color: ammoType.projectileColor
     });
+    boss.nextCannonSide *= -1;
 }
 
 function updateBoss(dt) {
