@@ -173,40 +173,57 @@ function drawBoss() {
         const shieldEnd = shieldStart + Math.PI * 2 * healthPercent;
 
         ctx.save();
-        ctx.lineWidth = 5;
-        ctx.lineCap = "round";
-        ctx.strokeStyle = shieldActive
-            ? boss.shieldFlashTimer > 0
+        if (shieldActive) {
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = boss.shieldFlashTimer > 0
                 ? Colors.playerColor
-                : Colors.bossShield
-            : Colors.bossLaser;
-        ctx.globalAlpha = 0.2;
-        ctx.beginPath();
-        ctx.ellipse(
-            shieldX,
-            shieldY,
-            shieldRadiusX,
-            shieldRadiusY,
-            0,
-            0,
-            Math.PI * 2
-        );
-        ctx.stroke();
+                : Colors.bossShield;
+            ctx.globalAlpha = 0.2;
+            ctx.beginPath();
+            ctx.ellipse(
+                shieldX,
+                shieldY,
+                shieldRadiusX,
+                shieldRadiusY,
+                0,
+                0,
+                Math.PI * 2
+            );
+            ctx.stroke();
 
-        ctx.globalAlpha = 1;
-        ctx.shadowColor = ctx.strokeStyle;
-        ctx.shadowBlur = shieldActive && boss.shieldFlashTimer > 0 ? 24 : 18;
-        ctx.beginPath();
-        ctx.ellipse(
-            shieldX,
-            shieldY,
-            shieldRadiusX,
-            shieldRadiusY,
-            0,
-            shieldStart,
-            shieldEnd
-        );
-        ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.shadowColor = ctx.strokeStyle;
+            ctx.shadowBlur = boss.shieldFlashTimer > 0 ? 24 : 18;
+            ctx.beginPath();
+            ctx.ellipse(
+                shieldX,
+                shieldY,
+                shieldRadiusX,
+                shieldRadiusY,
+                0,
+                shieldStart,
+                shieldEnd
+            );
+            ctx.stroke();
+        } else {
+            const hullBarWidth = width * 0.42;
+            const hullBarHeight = 8;
+            const hullBarX = shieldX - hullBarWidth / 2;
+            const hullBarY = y + height * 0.9;
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = "rgba(255,255,255,.2)";
+            ctx.fillRect(hullBarX, hullBarY, hullBarWidth, hullBarHeight);
+            ctx.fillStyle = Colors.bossLaser;
+            ctx.shadowColor = Colors.bossLaser;
+            ctx.shadowBlur = 12;
+            ctx.fillRect(
+                hullBarX,
+                hullBarY,
+                hullBarWidth * healthPercent,
+                hullBarHeight
+            );
+        }
         ctx.restore();
     }
     
