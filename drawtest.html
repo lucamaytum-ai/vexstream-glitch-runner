@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vexstream - Boss Render Preview</title>
+<link rel="stylesheet" href="style.css">
+<style>
+    #previewControls {
+        position: absolute;
+        z-index: 3;
+        top: 16px;
+        right: 16px;
+        width: min(280px, calc(100vw - 32px));
+        padding: 16px;
+        border: 1px solid #53121b;
+        border-radius: 8px;
+        background: rgba(5, 5, 5, .88);
+        box-shadow: 0 0 18px #ff001e22;
+    }
+
+    #previewHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    #previewControls h1 {
+        margin: 0;
+        color: #ff263b;
+        font-size: 15px;
+        letter-spacing: 2px;
+    }
+
+    #previewControls .toggle-button {
+        min-width: 28px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border-color: #53121b;
+        color: #ff263b;
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    #previewControls.collapsed {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    #previewControls.collapsed #previewHeader {
+        justify-content: center;
+        height: 100%;
+    }
+
+    #previewControls.collapsed h1,
+    #previewControls.collapsed #previewBody {
+        display: none;
+    }
+
+    #previewControls.collapsed .toggle-button {
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 50%;
+        font-size: 22px;
+    }
+
+    #previewControls label {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+        color: #ccc;
+        font-size: 12px;
+        letter-spacing: 1px;
+    }
+
+    #previewControls select,
+    #previewControls input {
+        width: 100%;
+        accent-color: #ff263b;
+    }
+
+    #previewControls select {
+        padding: 8px;
+        border: 1px solid #383838;
+        border-radius: 4px;
+        background: #111;
+        color: white;
+    }
+
+    #previewControls .check-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    #previewControls .check-row input {
+        width: auto;
+    }
+
+    #previewHint {
+        margin: 14px 0 0;
+        color: #888;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+</style>
+</head>
+<body>
+<section id="game" class="screen active" aria-label="Boss render preview">
+    <canvas id="gameCanvas"></canvas>
+    <div class="glitch" aria-hidden="true"></div>
+    <div id="previewControls">
+        <div id="previewHeader">
+            <h1>MOTHERSHIP // PREVIEW</h1>
+            <button id="previewToggle" class="toggle-button" type="button"
+                    aria-label="Collapse preview controls" aria-expanded="true">-</button>
+        </div>
+        <div id="previewBody">
+            <label for="bossPhase">Boss phase
+                <select id="bossPhase">
+                    <option value="ENTER">ENTER</option>
+                    <option value="LASER" selected>LASER</option>
+                    <option value="RELOAD">RELOAD</option>
+                    <option value="CANNON">CANNON</option>
+                    <option value="DEATH">DEATH</option>
+                </select>
+            </label>
+            <label for="phaseTimer">Phase timer: <span id="phaseTimerValue">60</span>
+                <input id="phaseTimer" type="range" min="0" max="90" value="60">
+            </label>
+            <label for="bossHealth">Boss health: <span id="bossHealthValue">36</span>
+                <input id="bossHealth" type="range" min="0" max="36" value="36">
+            </label>
+            <label class="check-row" for="showProjectiles">
+                Show cannon projectiles
+                <input id="showProjectiles" type="checkbox" checked>
+            </label>
+            <label class="check-row" for="effects">
+                Glitch lines
+                <input id="effects" type="checkbox" checked>
+            </label>
+            <input id="quality" type="hidden" value="high">
+            <p id="previewHint">Adjust the phase and timer to preview laser charge and firing states.</p>
+        </div>
+    </div>
+</section>
+<script src="config.js"></script>
+<script src="ammo-types.js"></script>
+<script src="states.js"></script>
+<script src="draw.js"></script>
+<script>
+    const previewPhase = document.getElementById("bossPhase");
+    const previewTimer = document.getElementById("phaseTimer");
+    const previewHealth = document.getElementById("bossHealth");
+    const previewProjectiles = document.getElementById("showProjectiles");
+    const previewControls = document.getElementById("previewControls");
+    const previewToggle = document.getElementById("previewToggle");
+
+    previewToggle.addEventListener("click", () => {
+        togglePreviewControls();
+    });
+
+    function togglePreviewControls() {
+        const isCollapsed = previewControls.classList.toggle("collapsed");
+        previewToggle.setAttribute("aria-expanded", !isCollapsed);
+        previewToggle.setAttribute("aria-label", isCollapsed ? "Expand preview controls" : "Collapse preview controls");
+    }
+
+    togglePreviewControls();
+
+    function setupBossPreview() {
+        const width = Math.min(
+            player.size * CONFIG.boss.widthInPlayerSizes,
+            W * 0.88
+        );
+        boss = {
+            x: (W - width) / 2,
+            y: Math.max(24, H * 0.05),
+            width,
+            height: width * CONFIG.boss.heightRatio,
+            health: Number(previewHealth.value),
+            maxHealth: CONFIG.boss.health,
+            phaseTimer: Number(previewTimer.value)
+        };
+        bossSubState = previewPhase.value;
+        bossState = bossSubState;
+        bossProjectiles = previewProjectiles.checked
+            ? [
+                { x: W / 2 - 30, y: boss.y + boss.height + 70, size: 12 },
+                { x: W / 2 + 30, y: boss.y + boss.height + 140, size: 12 }
+            ]
+            : [];
+        player.x = W / 2;
+        player.y = H - CONFIG.player.bottomOffset;
+        playerDead = false;
+        draw();
+    }
+
+    function updatePreview() {
+        document.getElementById("phaseTimerValue").textContent = previewTimer.value;
+        document.getElementById("bossHealthValue").textContent = previewHealth.value;
+        setupBossPreview();
+    }
+
+    [previewPhase, previewTimer, previewHealth, previewProjectiles].forEach(control => {
+        control.addEventListener("input", updatePreview);
+        control.addEventListener("change", updatePreview);
+    });
+
+    window.addEventListener("resize", setupBossPreview);
+    setupBossPreview();
+
+    function renderPreview() {
+        draw();
+        requestAnimationFrame(renderPreview);
+    }
+    requestAnimationFrame(renderPreview);
+</script>
+</body>
+</html>
