@@ -62,6 +62,8 @@ const CONFIG = Object.freeze({
         laserAmmoType: "laser",
         cannonAmmoType: "machineGun",
         deathFrames: 90,
+        deathExplosionIntervalFrames: 12,
+        retreatSpeed: 7.5,
         showCurrentState: false,
         showHealthBar: true
     },

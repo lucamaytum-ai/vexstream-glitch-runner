@@ -178,7 +178,8 @@ function startBossEncounter() {
         movementTargetY: -height * 0.4,
         nextMoveFrame: 0,
         nextCannonSide: -1,
-        laserTargetX: player.x
+        laserTargetX: player.x,
+        nextDeathExplosionFrame: 0
     };
     boss.x = (W - boss.width) / 2;
     boss.nextMoveFrame = CONFIG.boss.movementTargetFrames[0];
@@ -220,8 +221,11 @@ function updateBoss(dt) {
     boss.x += (boss.targetX - boss.x) *
         (1 - Math.pow(1 - CONFIG.boss.movementSpeed, dt));
     if (bossSubState !== BOSS_SUBSTATE.ENTER) {
-        boss.y += (boss.movementTargetY - boss.y) *
-            (1 - Math.pow(1 - CONFIG.boss.movementSpeed, dt));
+        if (bossSubState !== BOSS_SUBSTATE.DEATH &&
+            bossSubState !== BOSS_SUBSTATE.RETREAT) {
+            boss.y += (boss.movementTargetY - boss.y) *
+                (1 - Math.pow(1 - CONFIG.boss.movementSpeed, dt));
+        }
     }
     boss.laserBeamTimer = Math.max(0, boss.laserBeamTimer - dt);
 
@@ -261,10 +265,25 @@ function updateBoss(dt) {
             boss.laserTargetX = player.x;
             transitionToBossSubState(BOSS_SUBSTATE.LASER);
         }
-    } else if (bossSubState === BOSS_SUBSTATE.DEATH &&
-        boss.phaseTimer >= CONFIG.boss.deathFrames) {
-        completeLevel(CONFIG.levels[currentLevel - 1]);
-        return;
+    } else if (bossSubState === BOSS_SUBSTATE.DEATH) {
+        if (boss.phaseTimer >= boss.nextDeathExplosionFrame) {
+            spawnBossExplosion(
+                boss.x + Math.random() * boss.width,
+                boss.y + Math.random() * boss.height
+            );
+            boss.nextDeathExplosionFrame +=
+                CONFIG.boss.deathExplosionIntervalFrames;
+        }
+        if (boss.phaseTimer >= CONFIG.boss.deathFrames) {
+            boss.phaseTimer = 0;
+            transitionToBossSubState(BOSS_SUBSTATE.RETREAT);
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.RETREAT) {
+        boss.y -= CONFIG.boss.retreatSpeed * dt;
+        if (boss.y + boss.height < 0) {
+            completeLevel(CONFIG.levels[currentLevel - 1]);
+            return;
+        }
     }
 
     const laserIsActive = bossSubState === BOSS_SUBSTATE.LASER &&

@@ -24,14 +24,16 @@ const BOSS_SUBSTATE = Object.freeze({
     LASER: "LASER",
     RELOAD: "RELOAD",
     CANNON: "CANNON",
-    DEATH: "DEATH"
+    DEATH: "DEATH",
+    RETREAT: "RETREAT"
 });
 const BOSS_SUBSTATE_TRANSITIONS = {
     ENTER: ["LASER", "DEATH"],
     LASER: ["RELOAD", "DEATH"],
     RELOAD: ["CANNON", "DEATH"],
     CANNON: ["LASER", "DEATH"],
-    DEATH: []
+    DEATH: ["RETREAT"],
+    RETREAT: []
 };
 const BOSS_STATE = BOSS_SUBSTATE;
 let gameState = GAME_STATE.MENU;
