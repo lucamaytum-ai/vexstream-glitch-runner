@@ -2,10 +2,8 @@ let keys = {};
 let activeTouchPointerId = null;
 let touchJoystickOriginX = 0;
 let touchTargetX = 0;
-let touchDirection = 0;
-let touchMovementStopped = false;
-const TOUCH_JOYSTICK_MIN_RADIUS = 36;
-const TOUCH_JOYSTICK_MAX_RADIUS = 60;
+let touchLaneOrigin = 0;
+let touchLaneReleased = false;
 
 for (const eventName of ["contextmenu", "selectstart", "dragstart", "copy"]) {
     document.addEventListener(eventName, event => event.preventDefault());
@@ -78,16 +76,7 @@ window.addEventListener("keyup", e => {
 const gameCanvas = document.getElementById("gameCanvas");
 
 function updateTouchJoystick(e) {
-    const displacement = e.clientX - touchJoystickOriginX;
     touchTargetX = e.clientX;
-    const radius = Math.max(
-        TOUCH_JOYSTICK_MIN_RADIUS,
-        Math.min(TOUCH_JOYSTICK_MAX_RADIUS, window.innerWidth * 0.14)
-    );
-    touchDirection = Math.max(
-        -1,
-        Math.min(1, displacement / radius)
-    );
 }
 
 gameCanvas.addEventListener("pointerdown", e => {
@@ -96,8 +85,15 @@ gameCanvas.addEventListener("pointerdown", e => {
         activeTouchPointerId = e.pointerId;
         touchJoystickOriginX = e.clientX;
         touchTargetX = e.clientX;
-        touchDirection = 0;
-        touchMovementStopped = false;
+        touchLaneOrigin = Math.max(
+            0,
+            Math.min(
+                CONFIG.gameplay.laneCount - 1,
+                player.x / window.innerWidth * CONFIG.gameplay.laneCount - 0.5
+            )
+        );
+        touchLaneReleased = false;
+        keys.touchFire = true;
         gameCanvas.setPointerCapture(e.pointerId);
     }
 
@@ -113,8 +109,8 @@ gameCanvas.addEventListener("pointermove", e => {
 function stopTouchMovement(e) {
     if (e.pointerId === activeTouchPointerId) {
         activeTouchPointerId = null;
-        touchDirection = 0;
-        touchMovementStopped = true;
+        keys.touchFire = false;
+        touchLaneReleased = true;
     }
 }
 

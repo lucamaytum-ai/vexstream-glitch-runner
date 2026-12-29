@@ -16,6 +16,7 @@ const AMMO_TYPES = Object.freeze({
         capacity: 100,
         reloadFrames: 105,
         fireInterval: 3,
+        beamDuration: 0.5,
         projectileSpeed: 19,
         projectileWidth: 4,
         projectileHeight: 28,

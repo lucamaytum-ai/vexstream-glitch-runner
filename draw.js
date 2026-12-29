@@ -121,7 +121,7 @@ function drawOrbs() {
 
 function drawProjectiles() {
     if (ammoTypeId === "laser" &&
-        (keys.fire || laserBeamTimer > 0) &&
+        laserBeamTimer > 0 &&
         (ammoCount > 0 || laserBeamTimer > 0) &&
         (reloadTimer === 0 || laserBeamTimer > 0)) {
         ctx.strokeStyle = ammoType.projectileColor;

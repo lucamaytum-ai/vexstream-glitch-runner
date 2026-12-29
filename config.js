@@ -1,12 +1,10 @@
 const CONFIG = Object.freeze({
     player: {
         size: 22,
-        speed: 13,
-        acceleration: 1.8,
-        deceleration: 2.8,
         bottomOffset: 110
     },
     gameplay: {
+        laneCount: 5,
         initialSpeed: 4,
         baseSpeed: 4.8,
         speedScoreFactor: 650,
@@ -23,7 +21,6 @@ const CONFIG = Object.freeze({
         }
     },
     spawning: {
-        edgeMargin: 30,
         obstacleMinSize: 29,
         obstacleSizeRange: 30,
         splitObstacleChance: 0.3,

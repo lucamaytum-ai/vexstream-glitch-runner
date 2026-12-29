@@ -8,6 +8,8 @@ let animation;
 let score = 0;
 let distance = 0;
 let shieldActive = false;
+let invincibilityEnabled = false;
+let infiniteAmmoEnabled = false;
 let speed = CONFIG.gameplay.initialSpeed;
 let obstacles = [];
 let collectibles = [];
@@ -29,6 +31,7 @@ let deathAnimationActive = false;
 let deathAnimationElapsed = 0;
 let deathAnimationLastTime = 0;
 let playerDead = false;
+let laneChangeTimer = 0;
 
 const DEATH_ANIMATION_DURATION = 700;
 const DEATH_FRAGMENT_SIZE = 5;
@@ -37,15 +40,28 @@ const player = {
     x: 0,
     y: 0,
     size: CONFIG.player.size,
-    speed: CONFIG.player.speed,
-    velocityX: 0
+    lane: Math.floor(CONFIG.gameplay.laneCount / 2)
 };
+
+function laneX(lane) {
+    return W * (lane + 0.5) / CONFIG.gameplay.laneCount;
+}
+
+function randomLane() {
+    return Math.floor(Math.random() * CONFIG.gameplay.laneCount);
+}
 
 function resize() {
     W = canvas.width = window.innerWidth;
     H = canvas.height = window.innerHeight;
     player.y = H - CONFIG.player.bottomOffset;
-    if (!player.x) player.x = W / 2;
+    if (!player.x) player.x = laneX(player.lane);
+    obstacles.forEach(obstacle => {
+        obstacle.x = laneX(obstacle.lane) - obstacle.size / 2;
+    });
+    collectibles.forEach(orb => {
+        orb.x = laneX(orb.lane);
+    });
 }
 
 window.addEventListener("resize", resize);
@@ -88,6 +104,9 @@ function openSettings(returnScreen) {
     document.getElementById("settingsBack").textContent =
         isPauseMenu ? "MAIN MENU" : "BACK";
     settings.classList.toggle("pause-overlay", isPauseMenu);
+    document.getElementById("pauseMenuPanel").hidden = false;
+    document.getElementById("debugPanel").hidden = true;
+    document.getElementById("debugOpenButton").hidden = !isPauseMenu;
 
     if (isPauseMenu) {
         paused = true;
@@ -124,6 +143,42 @@ function closeSettings() {
     animation = requestAnimationFrame(loop);
 }
 
+function openDebugPanel() {
+    if (settingsReturnScreen !== "game" || !paused) return;
+
+    document.getElementById("debugInvincibility").checked =
+        invincibilityEnabled;
+    document.getElementById("debugInfiniteAmmo").checked =
+        infiniteAmmoEnabled;
+    document.getElementById("pauseMenuPanel").hidden = true;
+    document.getElementById("debugPanel").hidden = false;
+}
+
+function closeDebugPanel() {
+    document.getElementById("debugPanel").hidden = true;
+    document.getElementById("pauseMenuPanel").hidden = false;
+}
+
+function setDebugInvincibility(enabled) {
+    invincibilityEnabled = enabled;
+}
+
+function setDebugInfiniteAmmo(enabled) {
+    infiniteAmmoEnabled = enabled;
+    if (enabled) {
+        ammoCount = ammoType.capacity;
+        reloadTimer = 0;
+        updateAmmoDisplay();
+    }
+}
+
+function debugGrantCollectible(type) {
+    if (settingsReturnScreen !== "game" || !paused || !running) return;
+
+    collectCollectible(type);
+    document.getElementById("score").textContent = score;
+}
+
 function settingsBack() {
     stopMusicPreview();
     if (settingsReturnScreen === "game") {
@@ -145,6 +200,10 @@ function startGame() {
     score = 0;
     distance = 0;
     shieldActive = false;
+    invincibilityEnabled = false;
+    infiniteAmmoEnabled = false;
+    document.getElementById("debugInvincibility").checked = false;
+    document.getElementById("debugInfiniteAmmo").checked = false;
     obstacles = [];
     collectibles = [];
     projectiles = [];
@@ -153,6 +212,7 @@ function startGame() {
     setAmmoType(DEFAULT_AMMO_TYPE);
     fireCooldown = 0;
     keys.fire = false;
+    keys.touchFire = false;
     speed = CONFIG.gameplay.initialSpeed;
     spawnTimer = 0;
     orbTimer = 0;
@@ -161,9 +221,10 @@ function startGame() {
     deathFragments = [];
     playerDead = false;
 
-    player.x = W / 2;
+    player.lane = Math.floor(CONFIG.gameplay.laneCount / 2);
+    player.x = laneX(player.lane);
     player.y = H - CONFIG.player.bottomOffset;
-    player.velocityX = 0;
+    laneChangeTimer = 0;
 
     document.getElementById("score").textContent = "0";
     document.getElementById("distance").textContent = "0";
@@ -212,13 +273,31 @@ function setAmmoType(typeId) {
     updateAmmoDisplay();
 }
 
+function collectCollectible(type) {
+    if (type === "shield") {
+        if (!shieldActive) shieldActive = true;
+    } else if (type === "specialAmmo") {
+        const availableTypes = Object.keys(AMMO_TYPES).filter(
+            typeId => typeId !== ammoTypeId
+        );
+        setAmmoType(availableTypes[
+            Math.floor(Math.random() * availableTypes.length)
+        ]);
+    } else {
+        throw new Error(`Unknown collectible type: ${type}`);
+    }
+
+    SFX.orb();
+    score += CONFIG.gameplay.orbScore;
+}
+
 function fire() {
     if (!running || paused || ammoCount === 0 || reloadTimer > 0) return;
 
     SFX.weapon(ammoTypeId);
 
     if (ammoTypeId === "laser") {
-        laserBeamTimer = ammoType.fireInterval;
+        laserBeamTimer = ammoType.beamDuration;
         obstacles.filter(o =>
             !o.destroyed &&
             player.x + ammoType.projectileWidth / 2 > o.x &&
@@ -237,10 +316,10 @@ function fire() {
         });
     }
 
-    ammoCount--;
+    if (!infiniteAmmoEnabled) ammoCount--;
     fireCooldown = ammoType.fireInterval;
 
-    if (ammoCount === 0) {
+    if (!infiniteAmmoEnabled && ammoCount === 0) {
         reloadTimer = ammoType.reloadFrames;
     }
     updateAmmoDisplay();
@@ -257,12 +336,8 @@ function togglePause() {
     openSettings("game");
 }
 
-function randomX() {
-    const margin = CONFIG.spawning.edgeMargin;
-    return margin + Math.random() * (W - margin * 2);
-}
-
 function spawnObstacle() {
+    const lane = randomLane();
     const splitsOnHit = Math.random() < CONFIG.spawning.splitObstacleChance;
     const size = splitsOnHit
         ? CONFIG.spawning.splitObstacleSize
@@ -276,9 +351,10 @@ function spawnObstacle() {
         (1 - CONFIG.spawning.obstacleInitialSpeedMultiplier) * speedRamp;
 
     obstacles.push({
-        x: randomX(),
+        x: laneX(lane) - size / 2,
         y: -size,
         size,
+        lane,
         splitsOnHit,
         speed: (speed + Math.random() *
             CONFIG.spawning.obstacleExtraSpeedRange) * speedMultiplier *
@@ -287,11 +363,13 @@ function spawnObstacle() {
 }
 
 function spawnOrb() {
+    const lane = randomLane();
     collectibles.push({
-        x: randomX(),
+        x: laneX(lane),
         y: -CONFIG.spawning.orbSize,
         size: CONFIG.spawning.orbSize,
         speed: speed,
+        lane,
         type: !shieldActive && Math.random() < 0.5
             ? "shield"
             : "specialAmmo"
@@ -331,19 +409,14 @@ function hitObstacle(obstacle, awardPoints) {
     spawnObstacleExplosion(obstacle);
     if (obstacle.splitsOnHit) {
         const pieceSize = obstacle.size / 2;
-        const centerX = obstacle.x + obstacle.size / 2;
         const centerY = obstacle.y + obstacle.size / 2;
         for (let i = 0; i < 4; i++) {
-            const angle = i * Math.PI / 2 +
-                (Math.random() - 0.5) * Math.PI / 2;
-            const distance = obstacle.size * (0.75 + Math.random() * 0.5);
+            const lane = randomLane();
             obstacles.push({
-                x: Math.max(0, Math.min(
-                    W - pieceSize,
-                    centerX + Math.cos(angle) * distance - pieceSize / 2
-                )),
-                y: centerY + Math.sin(angle) * distance - pieceSize / 2,
+                x: laneX(lane) - pieceSize / 2,
+                y: centerY + (Math.random() - 0.5) * obstacle.size,
                 size: pieceSize,
+                lane,
                 speed: obstacle.speed
             });
         }
@@ -366,6 +439,7 @@ function hitObstacle(obstacle, awardPoints) {
 function gameOver() {
     if (!running) return;
     keys.fire = false;
+    keys.touchFire = false;
 
     stopBackgroundMusic();
     SFX.hit();
@@ -475,38 +549,39 @@ function update(dt) {
         if (specialAmmoTimer === 0) setAmmoType(DEFAULT_AMMO_TYPE);
     }
 
+    if (touchLaneReleased) {
+        player.lane = Math.round(player.lane);
+        touchLaneReleased = false;
+    }
+
     const keyboardDirection = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const inputDirection = keyboardDirection || touchDirection;
-    const targetVelocity = inputDirection * player.speed;
-    if (keyboardDirection === 0 && activeTouchPointerId !== null) {
-        player.velocityX = targetVelocity;
-    } else if (keyboardDirection === 0 && touchMovementStopped) {
-        player.velocityX = 0;
-    } else {
-        const reversing = player.velocityX * targetVelocity < 0;
-        const rate = inputDirection === 0 || reversing
-            ? CONFIG.player.deceleration
-            : CONFIG.player.acceleration;
-        const velocityDelta = targetVelocity - player.velocityX;
-        player.velocityX += Math.sign(velocityDelta) *
-            Math.min(Math.abs(velocityDelta), rate * dt);
-    }
-    touchMovementStopped = false;
-
-    let nextPlayerX = player.x + player.velocityX * dt;
-    if (keyboardDirection === 0 && activeTouchPointerId !== null) {
-        if (touchDirection > 0) {
-            nextPlayerX = Math.min(nextPlayerX, touchTargetX);
-        } else if (touchDirection < 0) {
-            nextPlayerX = Math.max(nextPlayerX, touchTargetX);
+    if (keyboardDirection) {
+        laneChangeTimer -= dt;
+        if (laneChangeTimer <= 0) {
+            player.lane = Math.max(
+                0,
+                Math.min(
+                    CONFIG.gameplay.laneCount - 1,
+                    Math.round(player.lane) + keyboardDirection
+                )
+            );
+            laneChangeTimer = 10;
         }
+    } else if (activeTouchPointerId !== null) {
+        const laneWidth = W / CONFIG.gameplay.laneCount;
+        player.lane = Math.max(
+            0,
+            Math.min(
+                CONFIG.gameplay.laneCount - 1,
+                touchLaneOrigin + (touchTargetX - touchJoystickOriginX) / laneWidth
+            )
+        );
+        laneChangeTimer = 0;
+    } else {
+        laneChangeTimer = 0;
     }
-
-    player.x = nextPlayerX;
-    if (player.x < player.size || player.x > W - player.size) {
-        player.x = Math.max(player.size, Math.min(W - player.size, player.x));
-        player.velocityX = 0;
-    }
+    const laneTargetX = laneX(player.lane);
+    player.x += (laneTargetX - player.x) * (1 - Math.pow(0.35, dt));
 
     // The game gets progressively faster as your score rises.
     speed = (CONFIG.gameplay.baseSpeed +
@@ -521,7 +596,8 @@ function update(dt) {
     fireCooldown = Math.max(0, fireCooldown - dt);
     laserBeamTimer = Math.max(0, laserBeamTimer - dt);
     if (ammoTypeId !== "singleShot" &&
-        keys.fire && fireCooldown === 0 && reloadTimer === 0) {
+        (keys.fire || keys.touchFire) &&
+        fireCooldown === 0 && reloadTimer === 0) {
         fire();
     }
 
@@ -584,11 +660,13 @@ function update(dt) {
             Math.abs(player.y - (o.y + o.size / 2)) < player.size + o.size / 2;
 
         if (hit && !o.destroyed) {
-            if (shieldActive) {
-                shieldActive = false;
-                hitObstacle(o, false);
-            } else {
-                gameOver();
+            if (!invincibilityEnabled) {
+                if (shieldActive) {
+                    shieldActive = false;
+                    hitObstacle(o, false);
+                } else {
+                    gameOver();
+                }
             }
         }
     });
@@ -602,21 +680,7 @@ function update(dt) {
             o.collected = true;
             orbTimer = 0;
 
-            if (o.type === "shield") {
-                if (!shieldActive) {
-                    shieldActive = true;
-                }
-            } else {
-                const availableTypes = Object.keys(AMMO_TYPES).filter(
-                    typeId => typeId !== ammoTypeId
-                );
-                setAmmoType(availableTypes[
-                    Math.floor(Math.random() * availableTypes.length)
-                ]);
-            }
-
-            SFX.orb();
-            score += CONFIG.gameplay.orbScore;
+            collectCollectible(o.type);
         }
     });
 

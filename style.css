@@ -686,6 +686,24 @@ button:hover, button:active {
     gap: 17px;
 }
 
+.panel[hidden] {
+    display: none;
+}
+
+#settings .panel {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+}
+
+.debug-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.debug-toggle {
+    min-height: 36px;
+}
+
 .settings-screen {
     align-items: center;
     justify-content: center;

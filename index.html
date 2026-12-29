@@ -79,7 +79,7 @@
 <!-- SETTINGS -->
 <section id="settings" class="screen settings-screen">
     <div class="glitch"></div>
-    <div class="panel">
+    <div class="panel" id="pauseMenuPanel">
         <h2 id="settingsTitle">SETTINGS</h2>
 
         <label>
@@ -113,7 +113,26 @@
         </label>
 
         <button id="settingsResume" onclick="closeSettings()" hidden>RESUME</button>
+        <button id="debugOpenButton" onclick="openDebugPanel()" hidden>DEBUG</button>
         <button id="settingsBack" onclick="settingsBack()">BACK</button>
+    </div>
+    <div class="panel" id="debugPanel" hidden>
+        <h2>DEBUG</h2>
+        <div class="debug-actions">
+            <button onclick="debugGrantCollectible('shield')">GET SHIELD</button>
+            <button onclick="debugGrantCollectible('specialAmmo')">GET SPECIAL AMMO</button>
+        </div>
+        <label class="debug-toggle">
+            Invincibility
+            <input id="debugInvincibility" type="checkbox"
+                   onchange="setDebugInvincibility(this.checked)">
+        </label>
+        <label class="debug-toggle">
+            Infinite ammo
+            <input id="debugInfiniteAmmo" type="checkbox"
+                   onchange="setDebugInfiniteAmmo(this.checked)">
+        </label>
+        <button onclick="closeDebugPanel()">BACK</button>
     </div>
 </section>
 

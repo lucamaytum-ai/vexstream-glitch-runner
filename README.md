@@ -8,8 +8,13 @@ special ammo type. Laser ammo uses a depleting energy bar; machine gun ammo has
 a larger magazine.
 Special ammo reverts to standard ammo after 10 seconds.
 Ammo definitions are kept in `ammo-types.js`.
+Laser and machine gun fire repeatedly while Space or touch is held; adjust their
+`fireInterval` values there to change their fire rates. The laser flashes briefly
+for each shot.
 Audio, difficulty, and graphics settings are saved in the browser and shared
 between the settings screen and pause menu.
+The pause menu's DEBUG panel can grant either collectible type and toggle
+invincibility or infinite ammo for the current run.
 Steer with the arrow keys or A/D, or touch and drag horizontally on the
 playfield to use the invisible virtual joystick. Keyboard movement accelerates;
 touch movement responds directly to the joystick without snapping to your finger
