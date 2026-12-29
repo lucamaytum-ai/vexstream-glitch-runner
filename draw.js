@@ -99,39 +99,34 @@ function drawObstacles() {
 function drawBoss() {
     if (!boss) return;
 
-    const sideLasersActive = bossSubState === BOSS_SUBSTATE.LASER &&
-        boss.phaseTimer >= CONFIG.boss.laserChargeFrames;
-    const laserWidth = 3;
+    const laserCharging = bossSubState === BOSS_SUBSTATE.LASER &&
+        boss.phaseTimer < CONFIG.boss.laserChargeFrames;
+    const laserFiring = bossSubState === BOSS_SUBSTATE.LASER &&
+        boss.laserBeamTimer > 0;
+    const laserAmmoType = AMMO_TYPES[CONFIG.boss.laserAmmoType];
     const laserXs = [
         boss.x + boss.width * 0.12,
         boss.x + boss.width * 0.88
     ];
 
-    if (bossSubState === BOSS_SUBSTATE.LASER) {
+    if (laserCharging || laserFiring) {
         laserXs.forEach(laserX => {
-            ctx.strokeStyle = sideLasersActive
-                ? Colors.bossLaser
-                : "rgba(0, 204, 255, 0.35)";
-            ctx.lineWidth = sideLasersActive ? laserWidth : 2;
-            ctx.shadowBlur = sideLasersActive ? 22 : 0;
-            ctx.shadowColor = Colors.bossLaser;
+            ctx.strokeStyle = laserAmmoType.projectileColor;
+            ctx.globalAlpha = laserFiring ? 1 : 0.35;
+            ctx.lineWidth = laserAmmoType.projectileWidth;
+            ctx.lineCap = "butt";
+            ctx.shadowBlur = laserFiring ? 12 : 0;
+            ctx.shadowColor = laserAmmoType.projectileColor;
             ctx.beginPath();
             ctx.moveTo(laserX, boss.y + (boss.height - 100));
             ctx.lineTo(laserX, H);
             ctx.stroke();
         });
+        ctx.globalAlpha = 1;
     }
 
     bossProjectiles.forEach(projectile => {
-        ctx.fillStyle = Colors.bossProjectile;
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = Colors.bossProjectile;
-        ctx.fillRect(
-            projectile.x - projectile.size / 2,
-            projectile.y - projectile.size / 2,
-            projectile.size,
-            projectile.size
-        );
+        drawAmmoProjectile(projectile);
     });
 
     const x = boss.x;
@@ -172,7 +167,8 @@ function drawBoss() {
         );
     });
 
-    if(CONFIG.boss.showHealthBar) {
+    if (CONFIG.boss.showHealthBar &&
+        bossSubState !== BOSS_SUBSTATE.ENTER) {
         const healthWidth = width * 0.72;
         const healthX = x + (width - healthWidth) / 2;
         const healthY = y + height + 12;
@@ -238,17 +234,21 @@ function drawProjectiles() {
     }
 
     projectiles.forEach(projectile => {
-        ctx.fillStyle = projectile.color;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = projectile.color;
-        ctx.fillRect(
-            projectile.x - projectile.width / 2,
-            projectile.y,
-            projectile.width,
-            projectile.height
-        );
+        drawAmmoProjectile(projectile);
     });
     ctx.shadowBlur = 0;
+}
+
+function drawAmmoProjectile(projectile) {
+    ctx.fillStyle = projectile.color;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = projectile.color;
+    ctx.fillRect(
+        projectile.x - projectile.width / 2,
+        projectile.y,
+        projectile.width,
+        projectile.height
+    );
 }
 
 function drawParticles() {

@@ -168,32 +168,27 @@ function startBossEncounter() {
         targetY: -height * 0.4,
         health: CONFIG.boss.health,
         maxHealth: CONFIG.boss.health,
-        phaseTimer: 0
+        phaseTimer: 0,
+        movementTimer: 0,
+        laserBeamTimer: 0
     };
     boss.x = (W - boss.width) / 2;
     transitionToState(GAME_STATE.BOSS);
 }
 
 function spawnBossCannonShots() {
+    const ammoType = AMMO_TYPES[CONFIG.boss.cannonAmmoType];
     const cannonOffset = boss.width * 0.075;
-    const targetAngleLeft = Math.atan2(
-        player.y - (boss.y + boss.height),
-        player.x - (boss.x + boss.width / 2 - cannonOffset)
-    );
-    const targetAngleRight = Math.atan2(
-        player.y - (boss.y + boss.height),
-        player.x - (boss.x + boss.width / 2 + cannonOffset)
-    );
 
-    [targetAngleLeft, targetAngleRight].forEach((angle, index) => {
-        const x = boss.x + boss.width / 2 +
-            (index === 0 ? -cannonOffset : cannonOffset);
+    SFX.weapon(CONFIG.boss.cannonAmmoType);
+    [-1, 1].forEach(side => {
         bossProjectiles.push({
-            x,
-            y: boss.y + boss.height,
-            velocityX: Math.cos(angle) * CONFIG.boss.cannonProjectileSpeed,
-            velocityY: Math.sin(angle) * CONFIG.boss.cannonProjectileSpeed,
-            size: Math.max(10, player.size * 0.55)
+            x: boss.x + boss.width / 2 + side * cannonOffset,
+            y: boss.y + boss.height * 0.94,
+            speed: ammoType.projectileSpeed,
+            width: ammoType.projectileWidth,
+            height: ammoType.projectileHeight,
+            color: ammoType.projectileColor
         });
     });
 }
@@ -201,6 +196,12 @@ function spawnBossCannonShots() {
 function updateBoss(dt) {
     if (!boss) return;
     boss.phaseTimer += dt;
+    boss.movementTimer += dt;
+    const centerX = (W - boss.width) / 2;
+    boss.x = centerX + centerX * Math.sin(
+        boss.movementTimer / CONFIG.boss.movementCycleFrames * Math.PI * 2
+    );
+    boss.laserBeamTimer = Math.max(0, boss.laserBeamTimer - dt);
 
     if (bossSubState === BOSS_SUBSTATE.ENTER) {
         boss.y = Math.min(
@@ -209,35 +210,31 @@ function updateBoss(dt) {
         );
         if (boss.y >= boss.targetY) {
             boss.phaseTimer = 0;
+            boss.nextLaserShotFrame = CONFIG.boss.laserChargeFrames;
             transitionToBossSubState(BOSS_SUBSTATE.LASER);
         }
     } else if (bossSubState === BOSS_SUBSTATE.LASER) {
         if (boss.phaseTimer >=
             CONFIG.boss.laserChargeFrames + CONFIG.boss.laserActiveFrames) {
             boss.phaseTimer = 0;
-            boss.laserHitThisCycle = false;
             transitionToBossSubState(BOSS_SUBSTATE.RELOAD);
         }
     } else if (bossSubState === BOSS_SUBSTATE.RELOAD) {
         if (boss.phaseTimer >= CONFIG.boss.reloadFrames) {
             boss.phaseTimer = 0;
+            boss.nextCannonShotFrame = CONFIG.boss.cannonFireWindow[0];
             transitionToBossSubState(BOSS_SUBSTATE.CANNON);
         }
     } else if (bossSubState === BOSS_SUBSTATE.CANNON) {
-        if (boss.phaseTimer >= CONFIG.boss.cannonFireFrames[0] &&
-            !boss.firstCannonVolleyFired) {
+        if (boss.phaseTimer >= boss.nextCannonShotFrame &&
+            boss.phaseTimer < CONFIG.boss.cannonFireWindow[1]) {
             spawnBossCannonShots();
-            boss.firstCannonVolleyFired = true;
-        }
-        if (boss.phaseTimer >= CONFIG.boss.cannonFireFrames[1] &&
-            !boss.secondCannonVolleyFired) {
-            spawnBossCannonShots();
-            boss.secondCannonVolleyFired = true;
+            boss.nextCannonShotFrame +=
+                AMMO_TYPES[CONFIG.boss.cannonAmmoType].fireInterval;
         }
         if (boss.phaseTimer >= CONFIG.boss.cannonPhaseFrames) {
             boss.phaseTimer = 0;
-            boss.firstCannonVolleyFired = false;
-            boss.secondCannonVolleyFired = false;
+            boss.nextLaserShotFrame = CONFIG.boss.laserChargeFrames;
             transitionToBossSubState(BOSS_SUBSTATE.LASER);
         }
     } else if (bossSubState === BOSS_SUBSTATE.DEATH &&
@@ -248,16 +245,20 @@ function updateBoss(dt) {
 
     const laserIsActive = bossSubState === BOSS_SUBSTATE.LASER &&
         boss.phaseTimer >= CONFIG.boss.laserChargeFrames;
-    if (laserIsActive && !boss.laserHitThisCycle) {
-        const laserWidth = Math.max(12, player.size * 0.65);
+    const laserAmmoType = AMMO_TYPES[CONFIG.boss.laserAmmoType];
+    if (laserIsActive &&
+        boss.phaseTimer >= boss.nextLaserShotFrame) {
+        SFX.weapon(CONFIG.boss.laserAmmoType);
+        boss.laserBeamTimer = laserAmmoType.beamDuration;
+        boss.nextLaserShotFrame += laserAmmoType.fireInterval;
         const laserXs = [
             boss.x + boss.width * 0.12,
             boss.x + boss.width * 0.88
         ];
         if (laserXs.some(laserX =>
-            Math.abs(player.x - laserX) < player.size + laserWidth / 2
+            laserX + laserAmmoType.projectileWidth / 2 > player.x - player.size &&
+            laserX - laserAmmoType.projectileWidth / 2 < player.x + player.size
         ) && !invincibilityEnabled) {
-            boss.laserHitThisCycle = true;
             if (shieldActive) {
                 shieldActive = false;
             } else {
@@ -268,12 +269,13 @@ function updateBoss(dt) {
     }
 
     bossProjectiles.forEach(projectile => {
-        projectile.x += projectile.velocityX * dt;
-        projectile.y += projectile.velocityY * dt;
-        const hit = Math.abs(player.x - projectile.x) <
-                player.size + projectile.size / 2 &&
-            Math.abs(player.y - projectile.y) <
-                player.size + projectile.size / 2;
+        projectile.y += projectile.speed * dt;
+        const hit = projectile.x + projectile.width / 2 >
+                player.x - player.size &&
+            projectile.x - projectile.width / 2 <
+                player.x + player.size &&
+            projectile.y < player.y + player.size &&
+            projectile.y + projectile.height > player.y - player.size;
         if (hit && !invincibilityEnabled) {
             if (shieldActive) {
                 shieldActive = false;
@@ -285,9 +287,7 @@ function updateBoss(dt) {
     });
     bossProjectiles = bossProjectiles.filter(projectile =>
         !projectile.hit &&
-        projectile.y < H + projectile.size &&
-        projectile.x > -projectile.size &&
-        projectile.x < W + projectile.size
+        projectile.y < H + projectile.height
     );
 }
 

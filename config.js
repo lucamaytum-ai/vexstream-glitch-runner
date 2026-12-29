@@ -49,16 +49,18 @@ const CONFIG = Object.freeze({
         widthInPlayerSizes: 30,
         heightRatio: 1,
         enterSpeed: 0.8,
+        movementCycleFrames: 480,
         health: 36,
         laserChargeFrames: 45,
         laserActiveFrames: 42,
         reloadFrames: 65,
         cannonPhaseFrames: 120,
-        cannonFireFrames: [30, 80],
-        cannonProjectileSpeed: 5.5,
+        cannonFireWindow: [30, 80],
+        laserAmmoType: "laser",
+        cannonAmmoType: "machineGun",
         deathFrames: 90,
         showCurrentState: false,
-        showHealthBar: false
+        showHealthBar: true
     },
     collision: {
         obstacleOffscreenMargin: 60,
