@@ -38,6 +38,7 @@ const CONFIG = Object.freeze({
         splitObstacleChance: 0.3,
         splitObstacleSize: 72,
         splitObstacleSpeedMultiplier: 0.6,
+        splitAnimationFrames: 12,
         obstacleExtraSpeedRange: 3.2,
         obstacleInitialSpeedMultiplier: 0.65,
         obstacleSpeedRampScore: 5000,

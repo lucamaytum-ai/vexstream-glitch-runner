@@ -41,11 +41,14 @@ function collectCollectible(type) {
         if (!shieldActive) shieldActive = true;
     } else if (type === "specialAmmo") {
         const availableTypes = Object.keys(AMMO_TYPES).filter(
-            typeId => typeId !== ammoTypeId
+            typeId => typeId !== DEFAULT_AMMO_TYPE &&
+                typeId !== ammoTypeId
         );
-        setAmmoType(availableTypes[
-            Math.floor(Math.random() * availableTypes.length)
-        ]);
+        if (availableTypes.length > 0) {
+            setAmmoType(availableTypes[
+                Math.floor(Math.random() * availableTypes.length)
+            ]);
+        }
     } else {
         throw new Error(`Unknown collectible type: ${type}`);
     }
@@ -567,15 +570,26 @@ function hitObstacle(obstacle, awardPoints) {
     spawnObstacleExplosion(obstacle);
     if (obstacle.splitsOnHit) {
         const pieceSize = obstacle.size / 2;
+        const centerX = obstacle.x + pieceSize;
         const centerY = obstacle.y + obstacle.size / 2;
         for (let i = 0; i < 4; i++) {
-            const lane = randomLane();
+            const column = i % 2;
+            const row = Math.floor(i / 2);
+            const startX = centerX - pieceSize / 2;
+            const startY = centerY - pieceSize / 2;
             obstacles.push({
-                x: laneX(lane) - pieceSize / 2,
-                y: centerY + (Math.random() - 0.5) * obstacle.size,
+                x: startX,
+                y: startY,
                 size: pieceSize,
-                lane,
-                speed: obstacle.speed
+                lane: obstacle.lane,
+                speed: obstacle.speed,
+                splitAnimation: {
+                    startX,
+                    startY,
+                    targetX: obstacle.x + column * pieceSize,
+                    targetY: obstacle.y + row * pieceSize,
+                    elapsed: 0
+                }
             });
         }
         return;
@@ -817,7 +831,24 @@ function update(dt) {
     }
 
     obstacles.forEach(o => {
-        o.y += o.speed * dt;
+        if (o.splitAnimation) {
+            const splitAnimation = o.splitAnimation;
+            splitAnimation.elapsed = Math.min(
+                splitAnimation.elapsed + dt,
+                CONFIG.spawning.splitAnimationFrames
+            );
+            const progress = splitAnimation.elapsed /
+                CONFIG.spawning.splitAnimationFrames;
+            const easedProgress = progress * progress * (3 - 2 * progress);
+            o.x = splitAnimation.startX +
+                (splitAnimation.targetX - splitAnimation.startX) * easedProgress;
+            o.y = splitAnimation.startY +
+                o.speed * splitAnimation.elapsed +
+                (splitAnimation.targetY - splitAnimation.startY) * easedProgress;
+            if (progress === 1) delete o.splitAnimation;
+        } else {
+            o.y += o.speed * dt;
+        }
     });
 
     projectiles.forEach(projectile => {
