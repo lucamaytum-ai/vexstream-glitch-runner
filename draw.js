@@ -51,6 +51,12 @@ function drawPlayer() {
         return;
     }
 
+    ctx.save();
+    if (playerInvincibilityTimer > 0 &&
+        Math.floor(playerInvincibilityTimer / 6) % 2 === 0) {
+        ctx.globalAlpha = 0.2;
+    }
+
     if (shieldActive) {
         ctx.save();
         ctx.fillStyle = "rgba(0, 204, 255, 0.12)";
@@ -77,6 +83,7 @@ function drawPlayer() {
     ctx.fill();
 
     ctx.shadowBlur = 0;
+    ctx.restore();
 }
 
 function drawObstacles() {

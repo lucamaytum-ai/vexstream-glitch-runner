@@ -15,6 +15,8 @@ Laser and machine gun fire repeatedly while Space or touch is held; adjust their
 for each shot.
 Audio, difficulty, and graphics settings are saved in the browser and shared
 between the settings screen and pause menu.
+Easy difficulty starts with three lives; taking damage grants a brief
+invincibility cooldown with a flashing player.
 The pause menu's DEBUG panel can grant either collectible type and toggle
 invincibility or infinite ammo for the current run.
 Any run that uses a debug cheat has its final score and distance reported as

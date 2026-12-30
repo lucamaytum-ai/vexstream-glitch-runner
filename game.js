@@ -54,6 +54,34 @@ function collectCollectible(type) {
     score += CONFIG.gameplay.orbScore;
 }
 
+function updateLivesDisplay() {
+    const easyMode = document.getElementById("difficulty").value === "easy";
+    document.getElementById("livesHud").hidden = !easyMode;
+    document.getElementById("lives").textContent = playerLives;
+}
+
+function damagePlayer() {
+    if (invincibilityEnabled || playerInvincibilityTimer > 0) return;
+    if (shieldActive) {
+        shieldActive = false;
+        return;
+    }
+
+    if (document.getElementById("difficulty").value !== "easy") {
+        gameOver();
+        return;
+    }
+
+    playerLives--;
+    updateLivesDisplay();
+    if (playerLives <= 0) {
+        gameOver();
+        return;
+    }
+
+    playerInvincibilityTimer = CONFIG.gameplay.easyHitInvincibilityFrames;
+}
+
 function fire() {
     if ((gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) ||
         ammoCount === 0 || reloadTimer > 0) return;
@@ -298,13 +326,10 @@ function updateBoss(dt) {
                 player.x - player.size &&
             boss.laserTargetX - laserAmmoType.projectileWidth / 2 <
                 player.x + player.size &&
-            !invincibilityEnabled) {
-            if (shieldActive) {
-                shieldActive = false;
-            } else {
-                gameOver();
-                return;
-            }
+            !invincibilityEnabled &&
+            playerInvincibilityTimer === 0) {
+            damagePlayer();
+            if (gameState === GAME_STATE.DEATH) return;
         }
     }
 
@@ -316,13 +341,10 @@ function updateBoss(dt) {
                 player.x + player.size &&
             projectile.y < player.y + player.size &&
             projectile.y + projectile.height > player.y - player.size;
-        if (hit && !invincibilityEnabled) {
-            if (shieldActive) {
-                shieldActive = false;
-                projectile.hit = true;
-            } else {
-                gameOver();
-            }
+        if (hit && !invincibilityEnabled &&
+            playerInvincibilityTimer === 0) {
+            damagePlayer();
+            projectile.hit = true;
         }
     });
     bossProjectiles = bossProjectiles.filter(projectile =>
@@ -570,6 +592,7 @@ function update(dt) {
 
     const multiplier = CONFIG.gameplay.difficultyMultipliers[difficulty] ??
         CONFIG.gameplay.difficultyMultipliers.normal;
+    playerInvincibilityTimer = Math.max(0, playerInvincibilityTimer - dt);
 
     if (specialAmmoTimer > 0) {
         specialAmmoTimer = Math.max(0, specialAmmoTimer - dt);
@@ -709,13 +732,10 @@ function update(dt) {
             Math.abs(player.y - (o.y + o.size / 2)) < player.size + o.size / 2;
 
         if (hit && !o.destroyed) {
-            if (!invincibilityEnabled) {
-                if (shieldActive) {
-                    shieldActive = false;
-                    hitObstacle(o, false);
-                } else {
-                    gameOver();
-                }
+            if (!invincibilityEnabled && playerInvincibilityTimer === 0) {
+                const hadShield = shieldActive;
+                damagePlayer();
+                if (hadShield) hitObstacle(o, false);
             }
         }
     });

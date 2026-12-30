@@ -105,6 +105,11 @@ function startGame(levelNumber = 1) {
     distance = 0;
     currentLevel = levelNumber;
     shieldActive = false;
+    playerLives = document.getElementById("difficulty").value === "easy"
+        ? CONFIG.gameplay.easyLives
+        : 0;
+    playerInvincibilityTimer = 0;
+    updateLivesDisplay();
     invincibilityEnabled = false;
     infiniteAmmoEnabled = false;
     debugCheatsUsed = false;
