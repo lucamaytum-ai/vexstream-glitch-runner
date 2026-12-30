@@ -98,6 +98,7 @@ function startGame(levelNumber = 1) {
     bossSubState = BOSS_SUBSTATE.ENTER;
     bossState = BOSS_SUBSTATE.ENTER;
     boss = null;
+    bossBots = [];
     bossProjectiles = [];
     document.getElementById("pauseBtn").textContent = "PAUSE";
 

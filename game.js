@@ -181,6 +181,7 @@ function startBossEncounter() {
     if (gameState !== GAME_STATE.GAME) return;
 
     collectibles = [];
+    bossBots = [];
     bossProjectiles = [];
     const width = Math.min(
         player.size * CONFIG.boss.widthInPlayerSizes,
@@ -229,6 +230,117 @@ function spawnBossCannonShots() {
     boss.nextCannonSide *= -1;
 }
 
+function spawnBossBots() {
+    const botSize = player.size * CONFIG.boss.botSizeInPlayerSizes;
+    bossBots = Array.from({ length: CONFIG.boss.botCount }, (_, slot) => ({
+        x: boss.x + boss.width * (slot + 1) /
+            (CONFIG.boss.botCount + 1),
+        y: Math.min(
+            boss.y + boss.height * 0.82,
+            H * CONFIG.boss.botTargetHeight
+        ),
+        targetY: H * CONFIG.boss.botTargetHeight,
+        targetX: boss.x + boss.width * (slot + 1) /
+            (CONFIG.boss.botCount + 1),
+        size: botSize,
+        slot,
+        movementTimer: 0,
+        nextMoveFrame: CONFIG.boss.botMovementTargetFrames[0],
+        targetOffscreen: false,
+        alive: true
+    }));
+    boss.botFireCursor = 0;
+    boss.botReloadTimer = AMMO_TYPES.singleShot.reloadFrames;
+}
+
+function fireBossBotShot() {
+    let bot;
+    for (let offset = 0; offset < bossBots.length; offset++) {
+        const index = (boss.botFireCursor + offset) % bossBots.length;
+        const candidate = bossBots[index];
+        const distanceToPlayer = player.y - (candidate.y + candidate.size);
+        const visible = candidate.x + candidate.size > 0 &&
+            candidate.x - candidate.size < W &&
+            candidate.y + candidate.size > 0 &&
+            candidate.y - candidate.size < H;
+        const aligned = Math.abs(candidate.x - player.x) <=
+            player.size * CONFIG.boss.botAimToleranceInPlayerSizes;
+        const farEnough = distanceToPlayer >=
+            player.size * CONFIG.boss.botMinFiringDistanceInPlayerSizes;
+        if (candidate.alive && visible && aligned && farEnough) {
+            bot = bossBots[index];
+            boss.botFireCursor = (index + 1) % bossBots.length;
+            break;
+        }
+    }
+    if (!bot) return;
+
+    const ammoType = AMMO_TYPES.singleShot;
+    const originY = bot.y + bot.size;
+    SFX.weapon("singleShot");
+    bossProjectiles.push({
+        x: bot.x,
+        y: originY,
+        speed: ammoType.projectileSpeed,
+        velocityX: 0,
+        velocityY: ammoType.projectileSpeed,
+        width: ammoType.projectileWidth,
+        height: ammoType.projectileHeight,
+        color: ammoType.projectileColor
+    });
+    boss.botReloadTimer = ammoType.reloadFrames;
+}
+
+function moveBossBot(bot, dt) {
+    bot.movementTimer += dt;
+    const offscreen = bot.x < -bot.size || bot.x > W + bot.size ||
+        bot.y < -bot.size || bot.y > H + bot.size;
+    if (bot.targetOffscreen && offscreen) {
+        bot.targetOffscreen = false;
+        bot.nextMoveFrame = bot.movementTimer;
+    }
+
+    if (!bot.targetOffscreen && bot.movementTimer >= bot.nextMoveFrame) {
+        const [minimum, maximum] = CONFIG.boss.botMovementTargetFrames;
+        const visibleTargetY = Math.max(
+            bot.size,
+            Math.min(H - bot.size, player.y - bot.size * 3)
+        );
+        if (offscreen) {
+            bot.targetX = bot.size + Math.random() *
+                Math.max(0, W - bot.size * 2);
+            bot.targetY = bot.size + Math.random() *
+                Math.max(0, visibleTargetY - bot.size);
+            bot.targetOffscreen = false;
+        } else if (Math.random() < CONFIG.boss.botOffscreenChance) {
+            const exitSide = Math.floor(Math.random() * 4);
+            bot.targetX = bot.x;
+            bot.targetY = bot.y;
+            if (exitSide === 0) bot.targetX = -bot.size * 2;
+            if (exitSide === 1) bot.targetX = W + bot.size * 2;
+            if (exitSide === 2) bot.targetY = -bot.size * 2;
+            if (exitSide === 3) bot.targetY = H + bot.size * 2;
+            bot.targetOffscreen = true;
+        } else {
+            bot.targetX = bot.size + Math.random() *
+                Math.max(0, W - bot.size * 2);
+            bot.targetY = bot.size + Math.random() *
+                Math.max(0, visibleTargetY - bot.size);
+        }
+        bot.nextMoveFrame = bot.movementTimer +
+            minimum + Math.random() * (maximum - minimum);
+    }
+
+    const deltaX = bot.targetX - bot.x;
+    const deltaY = bot.targetY - bot.y;
+    const distance = Math.hypot(deltaX, deltaY);
+    if (distance > 0) {
+        const movement = Math.min(1, CONFIG.boss.botSpeed * dt / distance);
+        bot.x += deltaX * movement;
+        bot.y += deltaY * movement;
+    }
+}
+
 function updateBoss(dt) {
     if (!boss) return;
     boss.phaseTimer += dt;
@@ -263,9 +375,28 @@ function updateBoss(dt) {
         );
         if (boss.y >= boss.targetY) {
             boss.phaseTimer = 0;
+            if (currentLevel >= 2) {
+                spawnBossBots();
+                transitionToBossSubState(BOSS_SUBSTATE.BOTS);
+            } else {
+                boss.nextLaserShotFrame = CONFIG.boss.laserChargeFrames;
+                boss.laserTargetX = player.x;
+                transitionToBossSubState(BOSS_SUBSTATE.LASER);
+            }
+        }
+    } else if (bossSubState === BOSS_SUBSTATE.BOTS) {
+        bossBots.forEach(bot => {
+            moveBossBot(bot, dt);
+        });
+        if (bossBots.every(bot => !bot.alive)) {
+            bossBots = [];
+            boss.phaseTimer = 0;
             boss.nextLaserShotFrame = CONFIG.boss.laserChargeFrames;
             boss.laserTargetX = player.x;
             transitionToBossSubState(BOSS_SUBSTATE.LASER);
+        } else {
+            boss.botReloadTimer = Math.max(0, boss.botReloadTimer - dt);
+            if (boss.botReloadTimer === 0) fireBossBotShot();
         }
     } else if (bossSubState === BOSS_SUBSTATE.LASER) {
         if (boss.phaseTimer >=
@@ -333,7 +464,10 @@ function updateBoss(dt) {
     }
 
     bossProjectiles.forEach(projectile => {
-        projectile.y += projectile.speed * dt;
+        projectile.x += (projectile.velocityX || 0) * dt;
+        projectile.y += projectile.velocityY === undefined
+            ? projectile.speed * dt
+            : projectile.velocityY * dt;
         const hit = projectile.x + projectile.width / 2 >
                 player.x - player.size &&
             projectile.x - projectile.width / 2 <
@@ -348,7 +482,10 @@ function updateBoss(dt) {
     });
     bossProjectiles = bossProjectiles.filter(projectile =>
         !projectile.hit &&
-        projectile.y < H + projectile.height
+        projectile.x + projectile.width > 0 &&
+        projectile.x - projectile.width < W &&
+        projectile.y < H + projectile.height &&
+        projectile.y + projectile.height > 0
     );
 }
 
@@ -528,6 +665,7 @@ function advanceToNextLevel() {
     currentLevel++;
     levelStartDistance = distance;
     boss = null;
+    bossBots = [];
     bossProjectiles = [];
     obstacles = [];
     collectibles = [];
@@ -694,6 +832,28 @@ function update(dt) {
         if (struckObstacle) {
             hitObstacle(struckObstacle, true);
             projectile.hit = true;
+        } else if (gameState === GAME_STATE.BOSS &&
+            bossSubState === BOSS_SUBSTATE.BOTS) {
+            const struckBot = bossBots.find(bot =>
+                bot.alive &&
+                projectile.x + projectile.width / 2 > bot.x - bot.size &&
+                projectile.x - projectile.width / 2 < bot.x + bot.size &&
+                projectile.y < bot.y + bot.size &&
+                projectile.y + projectile.height > bot.y - bot.size
+            );
+            if (struckBot) {
+                struckBot.alive = false;
+                SFX.obstacleDestroy();
+                spawnBossExplosion(projectile.x, projectile.y);
+                projectile.hit = true;
+            } else if (boss &&
+                projectile.x + projectile.width / 2 > boss.x &&
+                projectile.x - projectile.width / 2 < boss.x + boss.width &&
+                projectile.y < boss.y + boss.height &&
+                projectile.y + projectile.height > boss.y) {
+                hitBoss(projectile.x, projectile.y);
+                projectile.hit = true;
+            }
         } else if (gameState === GAME_STATE.BOSS &&
             boss && bossSubState !== BOSS_SUBSTATE.ENTER &&
             projectile.x + projectile.width / 2 > boss.x &&

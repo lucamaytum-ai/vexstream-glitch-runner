@@ -21,6 +21,7 @@ const GAME_STATE_TRANSITIONS = {
 };
 const BOSS_SUBSTATE = Object.freeze({
     ENTER: "ENTER",
+    BOTS: "BOTS",
     LASER: "LASER",
     RELOAD: "RELOAD",
     CANNON: "CANNON",
@@ -28,7 +29,8 @@ const BOSS_SUBSTATE = Object.freeze({
     RETREAT: "RETREAT"
 });
 const BOSS_SUBSTATE_TRANSITIONS = {
-    ENTER: ["LASER", "DEATH"],
+    ENTER: ["BOTS", "LASER", "DEATH"],
+    BOTS: ["LASER", "DEATH"],
     LASER: ["RELOAD", "DEATH"],
     RELOAD: ["CANNON", "DEATH"],
     CANNON: ["LASER", "DEATH"],
@@ -52,6 +54,7 @@ let obstacles = [];
 let collectibles = [];
 let projectiles = [];
 let boss = null;
+let bossBots = [];
 let bossProjectiles = [];
 let particles = [];
 let scorePopups = [];
@@ -115,6 +118,12 @@ function resize() {
         boss.targetY = -boss.height * 0.4;
         boss.movementTargetY = boss.targetY;
     }
+    bossBots.forEach(bot => {
+        bot.x = boss.x + boss.width *
+            (bot.slot + 1) / (CONFIG.boss.botCount + 1);
+        bot.targetX = bot.x;
+        bot.targetY = H * CONFIG.boss.botTargetHeight;
+    });
 }
 
 window.addEventListener("resize", resize);

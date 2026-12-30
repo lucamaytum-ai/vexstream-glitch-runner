@@ -35,8 +35,12 @@ Large red blocks appear more often and move slower. When hit, each scatters into
 smaller blocks; the split itself does not award points, but shooting the smaller blocks does.
 At the level distance target, obstacle spawning ends, remaining obstacles continue
 past the player, and a mothership enters from above.
-Survive its aimed laser and alternating single-cannon machine-gun fire while
-firing at it to finish the level.
+Starting at level 2, the mothership first releases three black triangle bots.
+They move side-to-side and sometimes fly off-screen before returning. They take turns firing straight-ahead single-shot rounds from their own
+positions when aligned with the player at a distance, on a reload interval.
+The mothership holds its fire until all three bots are destroyed.
+Then survive its aimed laser and alternating single-cannon machine-gun fire
+while firing at it to finish the level.
 Level distance scaling and win thresholds are configured in the `levels` array
 in `config.js`. The final level configuration repeats indefinitely, and level
 completion and game-over score links include the level reached.

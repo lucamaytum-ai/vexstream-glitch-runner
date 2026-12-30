@@ -243,6 +243,28 @@ function drawBoss() {
     
 }
 
+function drawBossBots() {
+    if (bossSubState !== BOSS_SUBSTATE.BOTS) return;
+
+    bossBots.forEach(bot => {
+        if (!bot.alive) return;
+        ctx.save();
+        ctx.fillStyle = "#050505";
+        ctx.strokeStyle = Colors.playerColor;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = Colors.playerColor;
+        ctx.beginPath();
+        ctx.moveTo(bot.x - bot.size, bot.y - bot.size);
+        ctx.lineTo(bot.x + bot.size, bot.y - bot.size);
+        ctx.lineTo(bot.x, bot.y + bot.size);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    });
+}
+
 
 
 function drawOrbs() {
@@ -340,6 +362,7 @@ function draw() {
     drawOrbs();
     drawObstacles();
     drawBoss();
+    drawBossBots();
     drawProjectiles();
     drawParticles();
     drawScorePopups();
