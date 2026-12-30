@@ -308,7 +308,7 @@ function updateBoss(dt) {
     } else if (bossSubState === BOSS_SUBSTATE.RETREAT) {
         boss.y -= CONFIG.boss.retreatSpeed * dt;
         if (boss.y + boss.height < 0) {
-            completeLevel(getLevelConfig(currentLevel));
+            advanceToNextLevel();
             return;
         }
     }
@@ -522,23 +522,19 @@ function gameOver() {
     animation = requestAnimationFrame(deathAnimationLoop);
 }
 
-function completeLevel(level) {
-    if (gameState !== GAME_STATE.GAME && gameState !== GAME_STATE.BOSS) return;
+function advanceToNextLevel() {
+    if (gameState !== GAME_STATE.BOSS) return;
 
-    keys.fire = false;
-    keys.touchFire = false;
-    distance = level.winDistance;
-    document.getElementById("distance").textContent = Math.floor(distance);
-    document.getElementById("levelWinDistance").textContent = Math.floor(distance);
-    document.getElementById("nextLevelButton").hidden = false;
-    document.getElementById("levelWinTitle").textContent =
-        `LEVEL ${currentLevel} COMPLETE`;
-    stopBackgroundMusic();
-    transitionToState(GAME_STATE.WIN);
-
-    const levelWinScreen = document.getElementById("levelWin");
-    levelWinScreen.classList.add("show");
-    playGlitchIn(levelWinScreen);
+    currentLevel++;
+    levelStartDistance = distance;
+    boss = null;
+    bossProjectiles = [];
+    obstacles = [];
+    collectibles = [];
+    projectiles = [];
+    spawnTimer = 0;
+    orbTimer = 0;
+    transitionToState(GAME_STATE.GAME);
 }
 
 function deathAnimationLoop(time) {
@@ -769,8 +765,9 @@ function update(dt) {
     }
     document.getElementById("score").textContent = score;
     document.getElementById("distance").textContent = Math.floor(distance);
-    if (gameState === GAME_STATE.GAME && distance >= level.winDistance) {
-        distance = level.winDistance;
+    if (gameState === GAME_STATE.GAME &&
+        distance - levelStartDistance >= level.winDistance) {
+        distance = levelStartDistance + level.winDistance;
         startBossEncounter();
     }
 }

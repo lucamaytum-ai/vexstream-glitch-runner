@@ -103,6 +103,7 @@ function startGame(levelNumber = 1) {
 
     score = 0;
     distance = 0;
+    levelStartDistance = 0;
     currentLevel = levelNumber;
     shieldActive = false;
     playerLives = document.getElementById("difficulty").value === "easy"

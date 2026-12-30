@@ -42,6 +42,7 @@ let bossState = BOSS_SUBSTATE.ENTER;
 let pauseReturnState = GAME_STATE.GAME;
 let score = 0;
 let distance = 0;
+let levelStartDistance = 0;
 let currentLevel = 1;
 let shieldActive = false;
 let playerLives = 0;
