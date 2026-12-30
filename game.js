@@ -180,7 +180,6 @@ function spawnOrb() {
 function startBossEncounter() {
     if (gameState !== GAME_STATE.GAME) return;
 
-    obstacles = [];
     collectibles = [];
     bossProjectiles = [];
     const width = Math.min(
